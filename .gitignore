@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+# screenshot artifacts
+/admin-*.png
+/admin-login.png
+/admin-in-site*.png
+/site-calc.png

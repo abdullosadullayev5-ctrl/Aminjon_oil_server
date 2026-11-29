@@ -9,8 +9,7 @@ export default function Hero() {
   return (
     <section className="hero">
       <div className="hero__media">
-        <img className="hero__img hero__img--main" src="/images/hero-2.jpg" alt="Auto service" />
-        <img className="hero__img hero__img--alt" src="/images/hero-1.jpg" alt="Oil change" />
+        <img className="hero__img hero__img--main" src="/images/hero-premium.jpg" alt="Auto service" />
       </div>
 
       <div className="hero__content">

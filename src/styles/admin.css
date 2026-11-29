@@ -440,6 +440,94 @@
   object-fit: contain;
 }
 
+.adm-pick {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.adm-pick--thumb {
+  width: 64px;
+}
+
+.adm-pick__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.adm-pick__hint {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 3px 0 4px;
+  border-radius: 0 0 9px 9px;
+  background: rgba(6, 13, 24, 0.82);
+  color: #ffc61a;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  pointer-events: none;
+}
+
+.adm-pick:hover .adm-pick__hint,
+.adm-pick:focus-within .adm-pick__hint {
+  opacity: 1;
+}
+
+.adm-file {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px dashed rgba(255, 198, 26, 0.85);
+  border-radius: 9px;
+  background: #fffdf3;
+  font-size: 11px;
+  font-weight: 700;
+  color: #5b6b80;
+  cursor: pointer;
+}
+
+.adm-file::file-selector-button {
+  margin-right: 8px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #ffd75a, #ffc114);
+  color: #241c05;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.adm-imgnote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #1e7a4d;
+}
+
+.adm-imgclear {
+  padding: 4px 7px;
+  border: 1px solid #f9d7d4;
+  border-radius: 7px;
+  background: #fef4f3;
+  color: #b42318;
+  font-size: 9.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
 .adm-input {
   width: 100%;
   padding: 9px 11px;

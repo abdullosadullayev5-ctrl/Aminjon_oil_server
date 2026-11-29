@@ -8,6 +8,7 @@ import './styles/components.css';
 import './styles/admin.css';
 import './styles/cart.css';
 import './styles/theme.css';
+import './styles/premium.css';
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>

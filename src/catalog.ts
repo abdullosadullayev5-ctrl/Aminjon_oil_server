@@ -374,11 +374,13 @@ export function loadData(): SiteData {
   }
 }
 
-export function saveData(data: SiteData): void {
+export function saveData(data: SiteData): boolean {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    return true;
   } catch {
     /* xotira to'lgan bo'lsa ham sayt ishlashda davom etadi */
+    return false;
   }
 }
 

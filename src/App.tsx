@@ -39,7 +39,7 @@ export default function App() {
     } catch {
       /* standart rejim */
     }
-    return 'light';
+    return 'dark';
   });
   const [route, setRoute] = useState(() => window.location.hash);
   const [cart, setCart] = useState<CartLine[]>(() => loadCart());
@@ -52,7 +52,10 @@ export default function App() {
   const isAdmin = route.startsWith('#/admin');
 
   useEffect(() => {
-    saveData(data);
+    if (saveData(data)) return;
+    setToast("Xotira to'ldi — ortiqcha rasmlarni o'chiring.");
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setToast(''), 4200);
   }, [data]);
 
   useEffect(() => {

@@ -8,6 +8,7 @@ import {
 import { Icon } from '../icons';
 import Logo from './Logo';
 import ProductArt from './ProductArt';
+import { readImageFile } from '../imageUpload';
 import { isSignedIn, signIn, signOut } from '../auth';
 import {
   createId,
@@ -59,6 +60,35 @@ function AdmField({
   );
 }
 
+function FilePick({
+  className = '',
+  hint = 'Yuklash',
+  children,
+  onPick,
+}: {
+  className?: string;
+  hint?: string;
+  children: ReactNode;
+  onPick: (file: File) => void;
+}) {
+  return (
+    <label className={`adm-pick ${className}`.trim()} title="Kompyuterdan rasm tanlash">
+      {children}
+      <span className="adm-pick__hint">{hint}</span>
+      <input
+        type="file"
+        accept="image/*"
+        className="adm-pick__input"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) onPick(file);
+        }}
+      />
+    </label>
+  );
+}
+
 export default function Admin({ data, onChange, onReset }: Props) {
   const [signedIn, setSignedIn] = useState(() => isSignedIn());
   const [login, setLogin] = useState('');
@@ -99,6 +129,18 @@ export default function Admin({ data, onChange, onReset }: Props) {
   const changeTab = (next: Tab) => {
     setTab(next);
     setError('');
+  };
+
+  /* ---------- Kompyuterdan rasm ---------- */
+  const pickImage = (file: File, apply: (image: string) => void) => {
+    void readImageFile(file)
+      .then((image) => {
+        apply(image);
+        setError('');
+      })
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : "Rasmni yuklab bo'lmadi.");
+      });
   };
 
   /* ---------- Mahsulotlar ---------- */
@@ -427,9 +469,17 @@ export default function Admin({ data, onChange, onReset }: Props) {
                 {products.map((item) => (
                   <div className="adm-row" key={item.id}>
                     <AdmField caption="Rasm" className="adm-field--thumb">
-                      <div className="adm-thumb">
-                        <ProductArt item={item} />
-                      </div>
+                      <FilePick
+                        className="adm-pick--thumb"
+                        hint="Yuklash"
+                        onPick={(file) =>
+                          pickImage(file, (image) => updateProduct(item.id, { image }))
+                        }
+                      >
+                        <span className="adm-thumb">
+                          <ProductArt item={item} />
+                        </span>
+                      </FilePick>
                     </AdmField>
                     <AdmField caption="Nomi">
                       <input
@@ -465,15 +515,28 @@ export default function Admin({ data, onChange, onReset }: Props) {
                       </label>
                     </AdmField>
                     <AdmField caption="Rasm yo'li">
-                      <input
-                        className="adm-input adm-input--image"
-                        value={item.image ?? ''}
-                        onChange={(event) =>
-                          updateProduct(item.id, { image: event.target.value || undefined })
-                        }
-                        placeholder="/images/oil-shell.jpg"
-                        aria-label="Rasm yo'li"
-                      />
+                      {item.image?.startsWith('data:') ? (
+                        <span className="adm-imgnote">
+                          <Icon name="check" size={12} /> Kompyuterdan yuklandi
+                          <button
+                            type="button"
+                            className="adm-imgclear"
+                            onClick={() => updateProduct(item.id, { image: undefined })}
+                          >
+                            O'chirish
+                          </button>
+                        </span>
+                      ) : (
+                        <input
+                          className="adm-input adm-input--image"
+                          value={item.image ?? ''}
+                          onChange={(event) =>
+                            updateProduct(item.id, { image: event.target.value || undefined })
+                          }
+                          placeholder="/images/oil-shell.jpg"
+                          aria-label="Rasm yo'li"
+                        />
+                      )}
                     </AdmField>
                     <button
                       type="button"
@@ -522,14 +585,21 @@ export default function Admin({ data, onChange, onReset }: Props) {
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="adm-image">Rasm (ixtiyoriy)</label>
+                  <label htmlFor="adm-image">Rasm (kompyuterdan)</label>
                   <input
                     id="adm-image"
-                    value={productForm.image}
-                    onChange={(event) =>
-                      setProductForm((current) => ({ ...current, image: event.target.value }))
-                    }
-                    placeholder="/images/oil-shell.jpg"
+                    type="file"
+                    accept="image/*"
+                    className="adm-file"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = '';
+                      if (file) {
+                        pickImage(file, (image) =>
+                          setProductForm((current) => ({ ...current, image })),
+                        );
+                      }
+                    }}
                   />
                 </div>
                 <button className="btn btn--primary" type="submit">
@@ -558,9 +628,15 @@ export default function Admin({ data, onChange, onReset }: Props) {
                 {data.cars.map((item) => (
                   <div className="adm-row adm-row--cars" key={item.id}>
                     <AdmField caption="Rasm" className="adm-field--thumb">
-                      <div className="adm-thumb adm-thumb--wide">
-                        <img src={item.image || '/images/car-sedan.jpg'} alt={item.label} />
-                      </div>
+                      <FilePick
+                        className="adm-pick--thumb"
+                        hint="Yuklash"
+                        onPick={(file) => pickImage(file, (image) => updateCar(item.id, { image }))}
+                      >
+                        <span className="adm-thumb adm-thumb--wide">
+                          <img src={item.image || '/images/car-sedan.jpg'} alt={item.label} />
+                        </span>
+                      </FilePick>
                     </AdmField>
                     <AdmField caption="Nomi">
                       <input
@@ -580,13 +656,26 @@ export default function Admin({ data, onChange, onReset }: Props) {
                       />
                     </AdmField>
                     <AdmField caption="Rasm yo'li">
-                      <input
-                        className="adm-input"
-                        value={item.image}
-                        onChange={(event) => updateCar(item.id, { image: event.target.value })}
-                        aria-label="Rasm yo'li"
-                        placeholder="/images/car-sedan.jpg"
-                      />
+                      {item.image.startsWith('data:') ? (
+                        <span className="adm-imgnote">
+                          <Icon name="check" size={12} /> Kompyuterdan yuklandi
+                          <button
+                            type="button"
+                            className="adm-imgclear"
+                            onClick={() => updateCar(item.id, { image: '/images/car-sedan.jpg' })}
+                          >
+                            O'chirish
+                          </button>
+                        </span>
+                      ) : (
+                        <input
+                          className="adm-input"
+                          value={item.image}
+                          onChange={(event) => updateCar(item.id, { image: event.target.value })}
+                          aria-label="Rasm yo'li"
+                          placeholder="/images/car-sedan.jpg"
+                        />
+                      )}
                     </AdmField>
                     <AdmField caption="Narx (so'm)">
                       <label className="adm-price">
@@ -636,14 +725,19 @@ export default function Admin({ data, onChange, onReset }: Props) {
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="car-image">Rasm yo'li</label>
+                  <label htmlFor="car-image">Rasm (kompyuterdan)</label>
                   <input
                     id="car-image"
-                    value={carForm.image}
-                    onChange={(event) =>
-                      setCarForm((current) => ({ ...current, image: event.target.value }))
-                    }
-                    placeholder="/images/car-sedan.jpg"
+                    type="file"
+                    accept="image/*"
+                    className="adm-file"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = '';
+                      if (file) {
+                        pickImage(file, (image) => setCarForm((current) => ({ ...current, image })));
+                      }
+                    }}
                   />
                 </div>
                 <div className="field">
@@ -849,8 +943,8 @@ export default function Admin({ data, onChange, onReset }: Props) {
 
         <div className="admin__foot">
           <span>
-            <Icon name="info" size={14} /> Har bir maydonni bosib o'zgartiring — narx, nom va rasm
-            darhol saqlanadi va saytda ko'rinadi.
+            <Icon name="info" size={14} /> Rasmni kompyuterdan yuklash uchun uning ustiga bosing.
+            Rasmlar brauzer xotirasida saqlanadi — 15–20 tadan ko'p yuklamang.
           </span>
           <button type="button" className="adm-reset" onClick={reset}>
             Boshlang'ich holatga qaytarish

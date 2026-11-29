@@ -77,7 +77,7 @@ function FilePick({
   onPick: (file: File) => void;
 }) {
   return (
-    <label className={`adm-pick ${className}`.trim()} title="Kompyuterdan rasm tanlash">
+    <label className={`adm-pick ${className}`.trim()} title="Rasm tanlash yoki almashtirish">
       {children}
       <span className="adm-pick__hint">{hint}</span>
       <input
@@ -481,7 +481,7 @@ export default function Admin({ data, onChange, onReset }: Props) {
                     <AdmField caption="Rasm" className="adm-field--thumb">
                       <FilePick
                         className="adm-pick--thumb"
-                        hint="Yuklash"
+                        hint="Almashtirish"
                         onPick={(file) =>
                           pickImage(file, (image) => updateProduct(item.id, { image }))
                         }
@@ -527,7 +527,7 @@ export default function Admin({ data, onChange, onReset }: Props) {
                     <AdmField caption="Rasm yo'li">
                       {item.image?.startsWith('data:') ? (
                         <span className="adm-imgnote">
-                          <Icon name="check" size={12} /> Kompyuterdan yuklandi
+                          <Icon name="check" size={12} /> Telefondan yuklandi
                           <button
                             type="button"
                             className="adm-imgclear"
@@ -595,7 +595,7 @@ export default function Admin({ data, onChange, onReset }: Props) {
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="adm-image">Rasm (kompyuterdan)</label>
+                  <label htmlFor="adm-image">Rasm (telefon yoki kompyuter)</label>
                   <input
                     id="adm-image"
                     type="file"
@@ -640,7 +640,7 @@ export default function Admin({ data, onChange, onReset }: Props) {
                     <AdmField caption="Rasm" className="adm-field--thumb">
                       <FilePick
                         className="adm-pick--thumb"
-                        hint="Yuklash"
+                        hint="Almashtirish"
                         onPick={(file) => pickImage(file, (image) => updateCar(item.id, { image }))}
                       >
                         <span className="adm-thumb adm-thumb--wide">
@@ -668,7 +668,7 @@ export default function Admin({ data, onChange, onReset }: Props) {
                     <AdmField caption="Rasm yo'li">
                       {item.image.startsWith('data:') ? (
                         <span className="adm-imgnote">
-                          <Icon name="check" size={12} /> Kompyuterdan yuklandi
+                          <Icon name="check" size={12} /> Telefondan yuklandi
                           <button
                             type="button"
                             className="adm-imgclear"
@@ -735,7 +735,7 @@ export default function Admin({ data, onChange, onReset }: Props) {
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="car-image">Rasm (kompyuterdan)</label>
+                  <label htmlFor="car-image">Rasm (telefon yoki kompyuter)</label>
                   <input
                     id="car-image"
                     type="file"
@@ -953,8 +953,9 @@ export default function Admin({ data, onChange, onReset }: Props) {
 
         <div className="admin__foot">
           <span>
-            <Icon name="info" size={14} /> Rasmni kompyuterdan yuklash uchun uning ustiga bosing.
-            Rasmlar brauzer xotirasida saqlanadi — 15–20 tadan ko'p yuklamang.
+            <Icon name="info" size={14} /> Rasmni almashtirish uchun rasmning ustiga bosing va
+            telefondan yoki kompyuterdan tanlang. Rasmlar brauzer xotirasida saqlanadi — 15–20
+            tadan ko'p yuklamang.
           </span>
           <button type="button" className="adm-reset" onClick={reset}>
             Boshlang'ich holatga qaytarish

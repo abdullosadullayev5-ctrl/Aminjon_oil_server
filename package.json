@@ -6,11 +6,16 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "agentmail": "node server/index.mjs",
+    "agentmail:demo": "node server/index.mjs --demo"
   },
   "dependencies": {
+    "agentmail": "0.5.54",
+    "dotenv": "18.0.10",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "svix": "2.11.1"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",

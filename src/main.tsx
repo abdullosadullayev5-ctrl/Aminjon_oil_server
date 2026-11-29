@@ -11,6 +11,19 @@ import './styles/theme.css';
 import './styles/premium.css';
 import './styles/reference.css';
 
+/** Yuklanish ekrani kamida shuncha vaqt turadi — bir zumda "chaqnab" ketmasin. */
+const BOOT_MIN_MS = 650;
+
+function hideBoot(): void {
+  const boot = document.getElementById('boot');
+  if (!boot) return;
+  const rest = Math.max(0, BOOT_MIN_MS - performance.now());
+  window.setTimeout(() => {
+    boot.classList.add('is-done');
+    window.setTimeout(() => boot.remove(), 500);
+  }, rest);
+}
+
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
     <LangProvider>
@@ -18,3 +31,5 @@ createRoot(document.getElementById('root') as HTMLElement).render(
     </LangProvider>
   </StrictMode>,
 );
+
+hideBoot();

@@ -19,9 +19,149 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect x='3' y='3' width='90' height='90' rx='26' fill='%23060d18' stroke='%23ffc61a' stroke-width='3'/%3E%3Cpath d='M15 66.5c0-4.4 2.8-7.3 7-7.3h7.4l6.6-10.6c1.9-3 4.2-4.3 7.4-4.3h16.2c3.2 0 5.5 1.3 7.4 4.3l6.6 10.6h4.2c4.2 0 6.8 2.9 6.8 7.3v3.2H15z' fill='%23ffc61a'/%3E%3Ccircle cx='31.5' cy='68' r='6.6' fill='%23060d18'/%3E%3Ccircle cx='66.5' cy='68' r='6.6' fill='%23060d18'/%3E%3Cpath d='M70.5 20.5s8.6 9.2 8.6 14.4a8.6 8.6 0 1 1-17.2 0c0-5.2 8.6-14.4 8.6-14.4z' fill='%23ffc61a'/%3E%3C/svg%3E"
     />
+    <style>
+      /* Saytga kirishdagi yuklanish ekrani — React ishga tushguncha darhol ko'rinadi. */
+      #boot {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: radial-gradient(120% 90% at 50% 0%, #12100a 0%, #080808 46%, #050506 100%);
+        color: #f4f1e8;
+        font-family: 'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        opacity: 1;
+        transition: opacity 0.45s ease, visibility 0.45s ease;
+      }
+
+      #boot.is-done {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .boot__inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        text-align: center;
+      }
+
+      .boot__mark {
+        display: grid;
+        place-items: center;
+        width: 62px;
+        height: 62px;
+        border: 1px solid rgba(255, 198, 26, 0.5);
+        border-radius: 50%;
+        color: #ffc61a;
+        animation: bootPulse 1.9s ease-in-out infinite;
+      }
+
+      .boot__mark svg {
+        width: 28px;
+        height: 28px;
+      }
+
+      .boot__name {
+        font-family: 'Oswald', 'Manrope', sans-serif;
+        font-size: 20px;
+        font-weight: 500;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        line-height: 1.2;
+        color: #f4f1e8;
+      }
+
+      .boot__name b {
+        font-weight: 500;
+        color: #ffc61a;
+      }
+
+      .boot__sub {
+        margin: 0;
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 232, 0.5);
+      }
+
+      .boot__bar {
+        position: relative;
+        width: min(220px, 60vw);
+        height: 2px;
+        margin-top: 4px;
+        overflow: hidden;
+        background: rgba(255, 198, 26, 0.16);
+      }
+
+      .boot__bar i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 38%;
+        background: linear-gradient(90deg, rgba(255, 198, 26, 0), #ffc61a 55%, #ffe9a3 100%);
+        animation: bootSlide 1.15s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+      }
+
+      @keyframes bootSlide {
+        0% {
+          transform: translateX(-110%);
+        }
+        100% {
+          transform: translateX(300%);
+        }
+      }
+
+      @keyframes bootPulse {
+        0%,
+        100% {
+          border-color: rgba(255, 198, 26, 0.35);
+          box-shadow: 0 0 0 0 rgba(255, 198, 26, 0.18);
+        }
+        50% {
+          border-color: rgba(255, 198, 26, 0.95);
+          box-shadow: 0 0 0 10px rgba(255, 198, 26, 0.04);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .boot__mark,
+        .boot__bar i {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="boot" aria-hidden="true">
+      <div class="boot__inner">
+        <span class="boot__mark">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M12 3s6 6.6 6 10.2a6 6 0 1 1-12 0C6 9.6 12 3 12 3z"
+              fill="currentColor"
+            />
+          </svg>
+        </span>
+        <strong class="boot__name">Aminjon<b>_oil</b>_servis</strong>
+        <p class="boot__sub">Buxoro · mashina bozori</p>
+        <span class="boot__bar"><i></i></span>
+      </div>
+    </div>
     <div id="root"></div>
+    <script>
+      /* Agar React yuklanmay qolsa, ekran abadiy qolib ketmasin. */
+      window.setTimeout(function () {
+        var boot = document.getElementById('boot');
+        if (boot) boot.classList.add('is-done');
+      }, 8000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

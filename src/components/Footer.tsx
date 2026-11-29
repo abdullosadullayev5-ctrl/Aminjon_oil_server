@@ -1,23 +1,22 @@
 import { Icon } from '../icons';
 import Logo from './Logo';
-import { ADDRESS, PHONE, PHONE_HREF, YANDEX_URL } from '../data';
+import { ADDRESS, INSTAGRAM_URL, PHONE, PHONE_HREF, TELEGRAM_URL, YANDEX_URL } from '../data';
 import { useLang } from '../i18n';
 
 const LINKS = [
-  { key: 'nav.home', href: '#top' },
-  { key: 'nav.oils', href: '#mahsulotlar' },
-  { key: 'nav.services', href: '#xizmatlar' },
-  { key: 'nav.promos', href: '#aksiya' },
+  { key: 'nav.home', href: '#/' },
+  { key: 'nav.oils', href: '#/yoglar' },
+  { key: 'nav.filters', href: '#/filtrlar' },
+  { key: 'nav.cars', href: '#/mashinalar' },
+  { key: 'nav.antifreeze', href: '#/antifriz' },
   { key: 'nav.about', href: '#biz' },
   { key: 'nav.contact', href: '#aloqa' },
   { key: 'nav.admin', href: '#/admin' },
 ];
 
-const SOCIALS: { icon: 'telegram' | 'youtube' | 'instagram' | 'facebook'; label: string; href: string }[] = [
-  { icon: 'telegram', label: 'Telegram', href: 'https://t.me/' },
-  { icon: 'youtube', label: 'YouTube', href: 'https://youtube.com/' },
-  { icon: 'instagram', label: 'Instagram', href: 'https://instagram.com/' },
-  { icon: 'facebook', label: 'Facebook', href: 'https://facebook.com/' },
+const SOCIALS: { icon: 'telegram' | 'instagram'; label: string; href: string }[] = [
+  { icon: 'telegram', label: 'Telegram', href: TELEGRAM_URL },
+  { icon: 'instagram', label: 'Instagram', href: INSTAGRAM_URL },
 ];
 
 export default function Footer() {

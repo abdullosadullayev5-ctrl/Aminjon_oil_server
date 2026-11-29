@@ -8,10 +8,20 @@ import type { CartInput } from '../cart';
 type Props = {
   items: CatalogItem[];
   query: string;
+  onQueryChange: (value: string) => void;
   onAdd: (item: CartInput) => void;
+  title?: string;
+  showAll?: boolean;
 };
 
-export default function Products({ items, query, onAdd }: Props) {
+export default function Products({
+  items,
+  query,
+  onQueryChange,
+  onAdd,
+  title,
+  showAll = true,
+}: Props) {
   const { t } = useLang();
   const currency = t('common.currency');
   const needle = query.trim().toLowerCase();
@@ -24,11 +34,23 @@ export default function Products({ items, query, onAdd }: Props) {
       <div className="section-head">
         <h2>
           <Icon name="star" size={18} className="section-head__icon" />
-          {t('prod.title')}
+          {title ?? t('prod.title')}
         </h2>
-        <a className="link-all" href="#mahsulotlar">
-          {t('prod.all')} <Icon name="arrowRight" size={15} />
-        </a>
+        <label className="prodsearch">
+          <Icon name="search" size={15} />
+          <input
+            type="search"
+            placeholder={t('nav.search')}
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            aria-label={t('nav.search')}
+          />
+        </label>
+        {showAll && (
+          <a className="link-all" href="#mahsulotlar">
+            {t('prod.all')} <Icon name="arrowRight" size={15} />
+          </a>
+        )}
       </div>
 
       {list.length === 0 ? (

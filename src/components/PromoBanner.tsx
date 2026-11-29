@@ -13,7 +13,7 @@ export default function PromoBanner({ promo }: { promo: PromoRecord | null }) {
       </span>
       <h3>{promo.title}</h3>
       <p>{promo.text}</p>
-      <a className="btn btn--primary" href="#kalkulyator">
+      <a className="btn btn--primary" href="#/mashinalar">
         {t('promo.cta')}
         <Icon name="arrowRight" size={16} />
       </a>

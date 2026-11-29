@@ -1,53 +1,49 @@
-import { Icon } from '../icons';
 import { useLang } from '../i18n';
-import { PHONE_HREF } from '../data';
 
-export default function Hero() {
+type Props = {
+  onBook: () => void;
+};
+
+export default function Hero({ onBook }: Props) {
   const { t } = useLang();
-  const benefits = ['hero.b1', 'hero.b2', 'hero.b3'];
+  const tags = ['hero.b1', 'hero.b2', 'hero.b3'];
 
   return (
-    <section className="hero">
-      <div className="hero__media">
-        <img className="hero__img hero__img--main" src="/images/hero-premium.jpg" alt="Auto service" />
+    <section className="refhero">
+      <div className="refhero__media" aria-hidden="true">
+        <img src="/images/hero-porsche.jpg" alt="" />
       </div>
 
-      <div className="hero__content">
-        <span className="hero__brand">Aminjon_oil_servis.uz</span>
-        <h1>
-          {t('hero.title1')}
-          <br />
-          <em>{t('hero.title2')}</em>
-        </h1>
+      <div className="refhero__wrap">
+        <div className="refhero__content">
+          <h1>
+            <span>{t('hero.title1')}</span>
+            <span>{t('hero.title2')}</span>
+          </h1>
 
-        <ul className="hero__list">
-          {benefits.map((key) => (
-            <li key={key}>
-              <span className="hero__check">
-                <Icon name="check" size={13} />
-              </span>
-              {t(key)}
-            </li>
-          ))}
-        </ul>
+          <ul className="refhero__tags">
+            {tags.map((key) => (
+              <li key={key}>
+                <i />
+                {t(key)}
+              </li>
+            ))}
+          </ul>
 
-        <div className="hero__actions">
-          <a className="btn btn--primary" href="#kalkulyator">
+          <button type="button" className="refhero__cta" onClick={onBook}>
             {t('hero.order')}
-            <Icon name="arrowRight" size={17} />
-          </a>
-          <a className="btn btn--ghost-light" href={PHONE_HREF}>
-            <Icon name="phone" size={16} />
-            {t('hero.call')}
-          </a>
+          </button>
         </div>
       </div>
 
-      <div className="hero__badge">
-        <Icon name="shield" size={30} />
-        <strong>100%</strong>
-        <span>{t('hero.badge')}</span>
-      </div>
+      <aside className="refhero__card">
+        <h2>{t('hero.cardTitle')}</h2>
+        <p>{t('hero.cardText')}</p>
+      </aside>
+
+      <a className="refhero__scroll" href="#katalog" aria-label={t('hero.scroll')}>
+        <span />
+      </a>
     </section>
   );
 }

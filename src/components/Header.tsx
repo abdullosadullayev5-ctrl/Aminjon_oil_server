@@ -1,31 +1,50 @@
 import { useState } from 'react';
 import { Icon } from '../icons';
-import Logo from './Logo';
 import { LANGS, useLang } from '../i18n';
-import { ADDRESS, PHONE, PHONE_HREF, YANDEX_URL } from '../data';
+import {
+  ADDRESS,
+  INSTAGRAM_URL,
+  PHONE,
+  PHONE_HREF,
+  TELEGRAM_URL,
+  YANDEX_URL,
+} from '../data';
 import type { Theme } from '../App';
+import type { CatalogPage } from './CatalogHero';
 
 type Props = {
   cartCount: number;
   onCartOpen: () => void;
-  onBook: () => void;
-  query: string;
-  onQueryChange: (value: string) => void;
   isAdmin: boolean;
+  page: CatalogPage | 'home';
   theme: Theme;
   onToggleTheme: () => void;
 };
 
-const PRODUCT_MENU = ['cat.oil', 'cat.filter', 'cat.chem', 'cat.other'];
-const SERVICE_MENU = ['calc.title', 'svc.oil', 'svc.to', 'svc.diagnostics'];
+const SOCIALS = [
+  { icon: 'telegram' as const, label: 'Telegram', href: TELEGRAM_URL },
+  { icon: 'instagram' as const, label: 'Instagram', href: INSTAGRAM_URL },
+];
+
+const CATALOG_MENU = [
+  { key: 'nav.oils', href: '#/yoglar' },
+  { key: 'nav.filters', href: '#/filtrlar' },
+  { key: 'nav.cars', href: '#/mashinalar' },
+  { key: 'nav.antifreeze', href: '#/antifriz' },
+];
+
+const LANG_LABEL: Record<string, string> = {
+  uz: "O'zbekcha",
+  uzc: 'Ўзбекча',
+  ru: 'Русский',
+  en: 'English',
+};
 
 export default function Header({
   cartCount,
   onCartOpen,
-  onBook,
-  query,
-  onQueryChange,
   isAdmin,
+  page,
   theme,
   onToggleTheme,
 }: Props) {
@@ -36,189 +55,151 @@ export default function Header({
   const themeLabel = theme === 'dark' ? t('theme.light') : t('theme.dark');
 
   return (
-    <header className="header" id="top">
-      <div className="topbar">
-        <div className="container topbar__inner">
-          <a className="brand" href="#/" onClick={close}>
-            <Logo className="brand__logo" />
-            <span className="brand__text">
-              <strong>
-                Aminjon_oil_servis<span>.uz</span>
-              </strong>
-              <em>{t('top.tagline')}</em>
-            </span>
+    <header className="refhead" id="top">
+      <div className="refhead__top">
+        <div className="refhead__wrap refhead__row">
+          <a className="refhead__tel" href={PHONE_HREF}>
+            <b>{t('top.tel')}</b> {PHONE}
           </a>
 
           <a
-            className="topbar__info topbar__info--address"
+            className="refhead__addr"
             href={YANDEX_URL}
             target="_blank"
             rel="noreferrer"
           >
-            <span className="topbar__icon">
-              <Icon name="pin" size={18} />
-            </span>
-            <span>
-              <b>Buxoro sh.</b>
-              <small>{ADDRESS.replace('Buxoro sh., ', '')}</small>
-            </span>
+            {ADDRESS}
           </a>
 
-          <a className="topbar__info" href={PHONE_HREF}>
-            <span className="topbar__icon">
-              <Icon name="phone" size={18} />
-            </span>
-            <span>
-              <b>{PHONE}</b>
-              <small>{t('top.hours')}</small>
-            </span>
-          </a>
-
-          <div className="topbar__tools">
-            <div className="langswitch" role="group" aria-label={t('lang.label')}>
-              {LANGS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`langswitch__btn ${lang === item.id ? 'is-active' : ''}`}
-                  onClick={() => setLang(item.id)}
-                  title={item.label}
-                >
-                  {item.short}
-                </button>
-              ))}
-            </div>
+          <div className="refhead__social">
+            {SOCIALS.map((social) => (
+              <a
+                key={social.icon}
+                href={social.href}
+                aria-label={social.label}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Icon name={social.icon} size={15} />
+              </a>
+            ))}
             <button
               type="button"
-              className="theme-toggle"
+              className="refhead__theme"
               onClick={onToggleTheme}
               aria-label={themeLabel}
               title={themeLabel}
             >
-              <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} />
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
             </button>
           </div>
-
-          <button
-            className="btn btn--primary topbar__cta"
-            type="button"
-            onClick={() => {
-              close();
-              onBook();
-            }}
-          >
-            <Icon name="calendar" size={18} />
-            {t('top.book')}
-          </button>
-
-          <button
-            className="topbar__burger"
-            type="button"
-            onClick={() => setIsOpen((value) => !value)}
-            aria-label="Menu"
-            aria-expanded={isOpen}
-          >
-            <Icon name={isOpen ? 'close' : 'menu'} size={22} />
-          </button>
         </div>
       </div>
 
-      <nav className="navbar">
-        <div className="container navbar__inner">
-          <ul className={`navlist ${isOpen ? 'is-open' : ''}`}>
-            <li>
+      <div className="refhead__bar">
+        <div className="refhead__wrap refhead__bar-inner">
+          <div className="refhead__lang" role="group" aria-label={t('lang.label')}>
+            {LANGS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={lang === item.id ? 'is-active' : ''}
+                onClick={() => setLang(item.id)}
+                title={item.label}
+              >
+                {LANG_LABEL[item.id]}
+              </button>
+            ))}
+          </div>
+
+          <div className="refhead__right">
+            <nav className={`refnav ${isOpen ? 'is-open' : ''}`} aria-label={t('nav.menu')}>
               <a
-                className={`navlist__item ${isAdmin ? '' : 'is-active'}`}
+                className={`refnav__link ${!isAdmin && page === 'home' ? 'is-active' : ''}`}
                 href="#/"
                 onClick={close}
               >
-                <Icon name="home" size={18} />
                 {t('nav.home')}
               </a>
-            </li>
-            <li className="navlist__has-menu">
-              <a className="navlist__item" href="#mahsulotlar" onClick={close}>
-                <Icon name="droplet" size={18} />
-                {t('nav.oils')}
-                <Icon name="chevronDown" size={14} />
-              </a>
-              <div className="navlist__menu">
-                {PRODUCT_MENU.map((key) => (
-                  <a key={key} href="#mahsulotlar" onClick={close}>
-                    {t(key)}
-                  </a>
-                ))}
+
+              <div className="refnav__drop">
+                <a
+                  className={`refnav__link ${!isAdmin && page !== 'home' ? 'is-active' : ''}`}
+                  href="#/yoglar"
+                  onClick={close}
+                >
+                  {t('nav.catalog')}
+                  <Icon name="chevronDown" size={13} />
+                </a>
+                <div className="refnav__menu">
+                  {CATALOG_MENU.map((item) => (
+                    <a key={item.key} href={item.href} onClick={close}>
+                      {t(item.key)}
+                    </a>
+                  ))}
+                </div>
               </div>
-            </li>
-            <li className="navlist__has-menu">
-              <a className="navlist__item" href="#xizmatlar" onClick={close}>
-                <Icon name="wrench" size={18} />
-                {t('nav.services')}
-                <Icon name="chevronDown" size={14} />
-              </a>
-              <div className="navlist__menu">
-                {SERVICE_MENU.map((key) => (
-                  <a key={key} href="#xizmatlar" onClick={close}>
-                    {t(key)}
-                  </a>
-                ))}
-              </div>
-            </li>
-            <li>
-              <a className="navlist__item" href="#aksiya" onClick={close}>
-                <Icon name="gift" size={18} />
-                {t('nav.promos')}
-              </a>
-            </li>
-            <li>
-              <a className="navlist__item" href="#biz" onClick={close}>
-                <Icon name="info" size={18} />
+
+              <a className="refnav__link" href="#biz" onClick={close}>
                 {t('nav.about')}
               </a>
-            </li>
-            <li>
-              <a className="navlist__item" href="#aloqa" onClick={close}>
-                <Icon name="phone" size={18} />
+              <a className="refnav__link" href="#aloqa" onClick={close}>
                 {t('nav.contact')}
               </a>
-            </li>
-            <li>
-              <a
-                className={`navlist__item navlist__item--admin ${isAdmin ? 'is-active' : ''}`}
-                href="#/admin"
-                onClick={close}
+
+              <button
+                type="button"
+                className="refnav__cart"
+                onClick={() => {
+                  close();
+                  onCartOpen();
+                }}
               >
-                <Icon name="sliders" size={18} />
+                <Icon name="cart" size={15} />
+                {t('nav.cart')}
+                {cartCount > 0 && <b>{cartCount}</b>}
+              </button>
+
+              <div className="refnav__langs" role="group" aria-label={t('lang.label')}>
+                {LANGS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={lang === item.id ? 'is-active' : ''}
+                    onClick={() => setLang(item.id)}
+                  >
+                    {LANG_LABEL[item.id]}
+                  </button>
+                ))}
+              </div>
+
+              <a className="refnav__admin" href="#/admin" onClick={close}>
                 {t('nav.admin')}
               </a>
-            </li>
-          </ul>
+            </nav>
 
-          <label className="search">
-            <Icon name="search" size={18} />
-            <input
-              type="search"
-              placeholder={t('nav.search')}
-              value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
-              aria-label={t('nav.search')}
-            />
-          </label>
+            <a
+              className={`refhead__admin ${isAdmin ? 'is-active' : ''}`}
+              href="#/admin"
+              aria-label={t('nav.admin')}
+              title={t('nav.admin')}
+            >
+              <Icon name="sliders" size={14} />
+              <span>Admin</span>
+            </a>
 
-          <button
-            className="navcart"
-            type="button"
-            onClick={() => {
-              close();
-              onCartOpen();
-            }}
-          >
-            <Icon name="cart" size={18} />
-            <span>{t('nav.cart')}</span>
-            {cartCount > 0 && <b>{cartCount}</b>}
-          </button>
+            <button
+              className="refhead__burger"
+              type="button"
+              onClick={() => setIsOpen((value) => !value)}
+              aria-label={t('nav.menu')}
+              aria-expanded={isOpen}
+            >
+              <Icon name={isOpen ? 'close' : 'menu'} size={22} />
+            </button>
+          </div>
         </div>
-      </nav>
+      </div>
     </header>
   );
 }

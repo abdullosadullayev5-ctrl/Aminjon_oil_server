@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from './icons';
 import Header from './components/Header';
-import Sidebar from './components/Sidebar';
 import Hero from './components/Hero';
+import CatalogHero, { type CatalogPage } from './components/CatalogHero';
+import CatalogLinks from './components/CatalogLinks';
 import Calculator from './components/Calculator';
 import Products from './components/Products';
 import ServicesSection from './components/ServicesSection';
@@ -50,6 +51,15 @@ export default function App() {
   const timer = useRef<number | undefined>(undefined);
 
   const isAdmin = route.startsWith('#/admin');
+  const page: CatalogPage | 'home' = route.startsWith('#/yoglar')
+    ? 'oils'
+    : route.startsWith('#/filtrlar')
+      ? 'filters'
+      : route.startsWith('#/mashinalar')
+        ? 'cars'
+        : route.startsWith('#/antifriz')
+          ? 'antifreeze'
+          : 'home';
 
   useEffect(() => {
     if (saveData(data)) return;
@@ -78,8 +88,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [isAdmin]);
+    if (route.startsWith('#/')) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (route.length > 1) {
+      document.getElementById(route.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [route]);
+
+  useEffect(() => {
+    setQuery('');
+  }, [route]);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -124,60 +144,67 @@ export default function App() {
 
   const activePromos = data.promos.filter((promo) => promo.active);
   const bannerPromo = activePromos[0] ?? null;
-  const sidebarPromo = activePromos[1] ?? activePromos[0] ?? null;
 
   const oils = data.products.filter((item) => item.kind === 'oil');
   const filters = data.products.filter((item) => item.kind === 'filter');
+  const antifreeze = data.products.filter((item) => item.kind === 'antifreeze');
 
   return (
     <div className="app">
       <Header
         cartCount={cartCount(cart)}
         onCartOpen={openCart}
-        onBook={openBooking}
-        query={query}
-        onQueryChange={setQuery}
         isAdmin={isAdmin}
+        page={page}
         theme={theme}
         onToggleTheme={toggleTheme}
       />
 
+      {!isAdmin && page === 'home' && <Hero onBook={openBooking} />}
+      {!isAdmin && page !== 'home' && <CatalogHero page={page} />}
+
       <main className={`page container ${isAdmin ? 'page--admin' : ''}`}>
         {isAdmin ? (
           <Admin data={data} onChange={setData} onReset={resetData} />
-        ) : (
+        ) : page === 'home' ? (
           <>
-            <div className="page__top">
-              <Sidebar promo={sidebarPromo} />
-              <div className="page__main">
-                <Hero />
-                <Calculator
-                  oils={oils}
-                  filters={filters}
-                  cars={data.cars}
-                  services={data.services}
-                  onAdd={addToCartHandler}
-                  onOpenCart={openCart}
-                />
-              </div>
-            </div>
-
-            <Products items={data.products} query={query} onAdd={addToCartHandler} />
+            <Features />
 
             <div className={`page__row ${bannerPromo ? '' : 'page__row--single'}`}>
               <ServicesSection services={data.services} />
               <PromoBanner promo={bannerPromo} />
             </div>
 
+            <CatalogLinks />
+            <About />
+          </>
+        ) : page === 'cars' ? (
+          <>
             <CarTypes
               cars={data.cars}
               services={data.services}
               onAdd={addToCartHandler}
               onOpenCart={openCart}
             />
-            <Features />
-            <About />
+
+            <Calculator
+              oils={oils}
+              filters={filters}
+              cars={data.cars}
+              services={data.services}
+              onAdd={addToCartHandler}
+              onOpenCart={openCart}
+            />
           </>
+        ) : (
+          <Products
+            items={page === 'oils' ? oils : page === 'filters' ? filters : antifreeze}
+            query={query}
+            onQueryChange={setQuery}
+            onAdd={addToCartHandler}
+            title={t(`nav.${page}`)}
+            showAll={false}
+          />
         )}
       </main>
 

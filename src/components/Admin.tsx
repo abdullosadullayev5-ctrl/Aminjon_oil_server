@@ -28,9 +28,14 @@ type Props = {
 
 type Tab = CatalogKind | 'cars' | 'services' | 'promos';
 
-const TABS: { id: Tab; label: string; icon: 'droplet' | 'filter' | 'car' | 'wrench' | 'gift' }[] = [
+const TABS: {
+  id: Tab;
+  label: string;
+  icon: 'droplet' | 'filter' | 'flask' | 'car' | 'wrench' | 'gift';
+}[] = [
   { id: 'oil', label: 'Moylar', icon: 'droplet' },
   { id: 'filter', label: 'Filtrlar', icon: 'filter' },
+  { id: 'antifreeze', label: 'Antifriz', icon: 'flask' },
   { id: 'cars', label: 'Mashinalar', icon: 'car' },
   { id: 'services', label: 'Xizmatlar', icon: 'wrench' },
   { id: 'promos', label: 'Aksiyalar', icon: 'gift' },
@@ -105,7 +110,9 @@ export default function Admin({ data, onChange, onReset }: Props) {
 
   const oils = data.products.filter((item) => item.kind === 'oil');
   const filters = data.products.filter((item) => item.kind === 'filter');
-  const products = tab === 'oil' ? oils : filters;
+  const antifreezes = data.products.filter((item) => item.kind === 'antifreeze');
+  const products =
+    tab === 'oil' ? oils : tab === 'filter' ? filters : antifreezes;
   const activePromos = data.promos.filter((promo) => promo.active).length;
 
   const handleLogin = (event: FormEvent) => {
@@ -152,7 +159,8 @@ export default function Admin({ data, onChange, onReset }: Props) {
 
   const addProduct = (event: FormEvent) => {
     event.preventDefault();
-    const kind: CatalogKind = tab === 'filter' ? 'filter' : 'oil';
+    const kind: CatalogKind =
+      tab === 'filter' ? 'filter' : tab === 'antifreeze' ? 'antifreeze' : 'oil';
     const price = toPrice(productForm.price);
     if (productForm.name.trim().length < 2) {
       setError('Mahsulot nomini kiriting (kamida 2 ta belgi).');
@@ -430,7 +438,9 @@ export default function Admin({ data, onChange, onReset }: Props) {
                   ? oils.length
                   : item.id === 'filter'
                     ? filters.length
-                    : item.id === 'cars'
+                    : item.id === 'antifreeze'
+                      ? antifreezes.length
+                      : item.id === 'cars'
                       ? data.cars.length
                       : item.id === 'services'
                         ? data.services.length
@@ -448,7 +458,7 @@ export default function Admin({ data, onChange, onReset }: Props) {
             })}
           </div>
 
-          {(tab === 'oil' || tab === 'filter') && (
+          {(tab === 'oil' || tab === 'filter' || tab === 'antifreeze') && (
             <>
               <div className="adm-head">
                 <span>Rasm</span>

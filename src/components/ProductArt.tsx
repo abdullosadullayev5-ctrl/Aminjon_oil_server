@@ -41,6 +41,36 @@ function OilArt({ className }: { className?: string }) {
   );
 }
 
+function AntifreezeArt({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 120 120" className={className} role="img" aria-label="Antifriz">
+      <ellipse cx="60" cy="106" rx="26" ry="5" fill="#e0e8f1" />
+      <rect x="48" y="10" width="24" height="10" rx="3" fill="#1b2430" />
+      <rect x="53" y="20" width="14" height="10" rx="2" fill="#2b3442" />
+      <path
+        d="M40 30h40a8 8 0 0 1 8 8v50a12 12 0 0 1-12 12H44a12 12 0 0 1-12-12V38a8 8 0 0 1 8-8z"
+        fill="#f3f7fb"
+        stroke="#a9bccf"
+        strokeWidth="2"
+      />
+      <path d="M34 54h52v24a10 10 0 0 1-10 10H44a10 10 0 0 1-10-10z" fill="#2fa8d8" />
+      <path d="M34 54h52v6H34z" fill="#7fd0ee" opacity="0.8" />
+      <rect x="44" y="64" width="32" height="18" rx="3" fill="#0b2a3a" opacity="0.85" />
+      <g stroke="#ffc619" strokeWidth="2.6" strokeLinecap="round">
+        <path d="M50 70h20M50 76h12" />
+      </g>
+      <path
+        d="M35 44v44a10 10 0 0 0 3 7"
+        stroke="#fff"
+        strokeOpacity="0.7"
+        strokeWidth="3"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </svg>
+  );
+}
+
 export default function ProductArt({
   item,
   className,
@@ -51,5 +81,7 @@ export default function ProductArt({
   if (item.image) {
     return <img className={className} src={item.image} alt={item.name} loading="lazy" />;
   }
-  return item.kind === 'filter' ? <FilterArt className={className} /> : <OilArt className={className} />;
+  if (item.kind === 'filter') return <FilterArt className={className} />;
+  if (item.kind === 'antifreeze') return <AntifreezeArt className={className} />;
+  return <OilArt className={className} />;
 }

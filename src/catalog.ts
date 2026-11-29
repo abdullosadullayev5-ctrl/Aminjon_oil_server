@@ -1,4 +1,4 @@
-export type CatalogKind = 'oil' | 'filter';
+export type CatalogKind = 'oil' | 'filter' | 'antifreeze';
 
 export type CatalogItem = {
   id: string;
@@ -75,6 +75,28 @@ export const DEFAULT_DATA: SiteData = {
     },
     { id: 'filter-air', kind: 'filter', name: 'Havo filtri', spec: 'Panel tipi · universal', price: 90000 },
     { id: 'filter-cabin', kind: 'filter', name: 'Salon filtri', spec: 'Ugol filtri', price: 110000 },
+    {
+      id: 'antifreeze-a40',
+      kind: 'antifreeze',
+      name: 'Antifriz A-40',
+      spec: "Qizil · 5 L · −40 °C",
+      price: 85000,
+    },
+    {
+      id: 'antifreeze-g12',
+      kind: 'antifreeze',
+      name: 'Antifriz G12',
+      spec: "Yashil · 5 L · −40 °C",
+      price: 115000,
+    },
+    {
+      id: 'antifreeze-g12plus',
+      kind: 'antifreeze',
+      name: 'Antifriz G12+',
+      spec: "Pushti · 4 L · −40 °C",
+      price: 105000,
+      badge: 'YANGI',
+    },
   ],
   cars: [
     {
@@ -363,8 +385,12 @@ export function loadData(): SiteData {
       return fallback;
     }
     const parsed = JSON.parse(raw) as Partial<SiteData>;
+    const saved = Array.isArray(parsed.products) ? parsed.products : fallback.products;
+    const products = saved.some((item) => item.kind === 'antifreeze')
+      ? saved
+      : [...saved, ...fallback.products.filter((item) => item.kind === 'antifreeze')];
     return {
-      products: Array.isArray(parsed.products) ? parsed.products : fallback.products,
+      products,
       cars: Array.isArray(parsed.cars) ? parsed.cars : fallback.cars,
       services: Array.isArray(parsed.services) ? parsed.services : fallback.services,
       promos: Array.isArray(parsed.promos) ? parsed.promos : fallback.promos,

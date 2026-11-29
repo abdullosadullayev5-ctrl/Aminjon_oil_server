@@ -3,6 +3,7 @@ export const PHONE_HREF = 'tel:+998912419468';
 /** Buyurtma va onlayn yozilish xabarlari shu raqamning Telegram akkauntiga boradi. */
 export const TELEGRAM_PHONE = '+998912419468';
 export const TELEGRAM_URL = `https://t.me/${TELEGRAM_PHONE}`;
+export const INSTAGRAM_URL = 'https://www.instagram.com/aminjon_oil_servis/';
 export const ADDRESS = 'Buxoro sh., mashina bozori';
 export const WORK_HOURS = 'Har kuni: 08:00 – 20:00';
 export const YANDEX_URL =

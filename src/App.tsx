@@ -15,7 +15,15 @@ import Footer from './components/Footer';
 import Admin from './components/Admin';
 import Cart from './components/Cart';
 import Booking from './components/Booking';
-import { DEFAULT_DATA, loadData, saveData, type SiteData } from './catalog';
+import {
+  DEFAULT_DATA,
+  fetchRemoteData,
+  loadData,
+  pushRemoteData,
+  saveData,
+  type RemoteState,
+  type SiteData,
+} from './catalog';
 import {
   addToCart,
   cartCount,
@@ -48,6 +56,9 @@ export default function App() {
   const [bookOpen, setBookOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [toast, setToast] = useState('');
+  const [remote, setRemote] = useState<RemoteState>('loading');
+  const remoteStamp = useRef<string | null>(null);
+  const pushTimer = useRef<number | undefined>(undefined);
   const timer = useRef<number | undefined>(undefined);
 
   const isAdmin = route.startsWith('#/admin');
@@ -61,12 +72,57 @@ export default function App() {
           ? 'antifreeze'
           : 'home';
 
+  /* Umumiy katalog: admin qo'shgan mahsulotlar hamma qurilmada ko'rinadi. */
+  useEffect(() => {
+    let alive = true;
+    void fetchRemoteData().then((result) => {
+      if (!alive) return;
+      if (!result) {
+        setRemote('offline');
+        return;
+      }
+      if (!result.data) {
+        remoteStamp.current = null;
+        setRemote('empty');
+        return;
+      }
+      remoteStamp.current = JSON.stringify(result.data);
+      setData(result.data);
+      setRemote('synced');
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (saveData(data)) return;
     setToast("Xotira to'ldi — ortiqcha rasmlarni o'chiring.");
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setToast(''), 4200);
   }, [data]);
+
+  useEffect(() => {
+    if (!isAdmin || remote === 'loading' || remote === 'offline') return undefined;
+    const payload = JSON.stringify(data);
+    if (payload === remoteStamp.current) return undefined;
+
+    setRemote('saving');
+    window.clearTimeout(pushTimer.current);
+    pushTimer.current = window.setTimeout(() => {
+      void pushRemoteData(data).then((ok) => {
+        if (!ok) {
+          setRemote('offline');
+          return;
+        }
+        remoteStamp.current = payload;
+        setRemote('synced');
+      });
+    }, 900);
+    return undefined;
+  }, [data, isAdmin, remote]);
+
+  useEffect(() => () => window.clearTimeout(pushTimer.current), []);
 
   useEffect(() => {
     saveCart(cart);
@@ -165,7 +221,7 @@ export default function App() {
 
       <main className={`page container ${isAdmin ? 'page--admin' : ''}`}>
         {isAdmin ? (
-          <Admin data={data} onChange={setData} onReset={resetData} />
+          <Admin data={data} onChange={setData} onReset={resetData} sync={remote} />
         ) : page === 'home' ? (
           <>
             <Features />

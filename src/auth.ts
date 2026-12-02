@@ -3,6 +3,9 @@ const AUTH_KEY = 'aminjon-oil-servis:admin-session';
 const ADMIN_LOGIN = 'Aminjon';
 const ADMIN_PASSWORD = 'Aminjon0929';
 
+/** Serverga katalog yozish uchun kalit (admin paroli bilan bir xil). */
+export const adminKey = () => ADMIN_PASSWORD;
+
 export function isSignedIn(): boolean {
   try {
     return window.sessionStorage.getItem(AUTH_KEY) === '1';

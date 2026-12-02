@@ -1,3 +1,5 @@
+import { adminKey } from './auth';
+
 export type CatalogKind = 'oil' | 'filter' | 'antifreeze';
 
 export type CatalogItem = {
@@ -370,6 +372,22 @@ const LEGACY_KEY = 'aminjon-oil-servis:catalog:v1';
 
 const cloneDefaults = (): SiteData => JSON.parse(JSON.stringify(DEFAULT_DATA)) as SiteData;
 
+/** Saqlangan yoki serverdan kelgan ma'lumotni to'liq shaklga keltiradi. */
+export function normalizeData(parsed: Partial<SiteData> | null | undefined): SiteData | null {
+  if (!parsed || !Array.isArray(parsed.products)) return null;
+  const fallback = cloneDefaults();
+  const saved = parsed.products;
+  const products = saved.some((item) => item.kind === 'antifreeze')
+    ? saved
+    : [...saved, ...fallback.products.filter((item) => item.kind === 'antifreeze')];
+  return {
+    products,
+    cars: Array.isArray(parsed.cars) ? parsed.cars : fallback.cars,
+    services: Array.isArray(parsed.services) ? parsed.services : fallback.services,
+    promos: Array.isArray(parsed.promos) ? parsed.promos : fallback.promos,
+  };
+}
+
 export function loadData(): SiteData {
   const fallback = cloneDefaults();
   try {
@@ -384,17 +402,7 @@ export function loadData(): SiteData {
       }
       return fallback;
     }
-    const parsed = JSON.parse(raw) as Partial<SiteData>;
-    const saved = Array.isArray(parsed.products) ? parsed.products : fallback.products;
-    const products = saved.some((item) => item.kind === 'antifreeze')
-      ? saved
-      : [...saved, ...fallback.products.filter((item) => item.kind === 'antifreeze')];
-    return {
-      products,
-      cars: Array.isArray(parsed.cars) ? parsed.cars : fallback.cars,
-      services: Array.isArray(parsed.services) ? parsed.services : fallback.services,
-      promos: Array.isArray(parsed.promos) ? parsed.promos : fallback.promos,
-    };
+    return normalizeData(JSON.parse(raw) as Partial<SiteData>) ?? fallback;
   } catch {
     return fallback;
   }
@@ -406,6 +414,42 @@ export function saveData(data: SiteData): boolean {
     return true;
   } catch {
     /* xotira to'lgan bo'lsa ham sayt ishlashda davom etadi */
+    return false;
+  }
+}
+
+const REMOTE_ENDPOINT = '/api/catalog';
+
+export type RemoteState = 'loading' | 'saving' | 'synced' | 'empty' | 'offline';
+
+/**
+ * Umumiy katalogni serverdan oladi.
+ * null — server yo'q (statik hosting); { data: null } — server bor, lekin hali saqlanmagan.
+ */
+export async function fetchRemoteData(): Promise<{ data: SiteData | null } | null> {
+  try {
+    const response = await fetch(REMOTE_ENDPOINT, {
+      headers: { accept: 'application/json' },
+      cache: 'no-store',
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { data?: Partial<SiteData> | null };
+    return { data: normalizeData(body.data) };
+  } catch {
+    return null;
+  }
+}
+
+/** Admin o'zgarishlarini serverga yozadi — shundan keyin hammaga ko'rinadi. */
+export async function pushRemoteData(data: SiteData): Promise<boolean> {
+  try {
+    const response = await fetch(REMOTE_ENDPOINT, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', 'x-admin-key': adminKey() },
+      body: JSON.stringify({ data }),
+    });
+    return response.ok;
+  } catch {
     return false;
   }
 }

@@ -12,6 +12,7 @@ import { readImageFile } from '../imageUpload';
 import { isSignedIn, signIn, signOut } from '../auth';
 import {
   createId,
+  type RemoteState,
   type CatalogItem,
   type CatalogKind,
   type CarRecord,
@@ -24,6 +25,15 @@ type Props = {
   data: SiteData;
   onChange: Dispatch<SetStateAction<SiteData>>;
   onReset: () => void;
+  sync: RemoteState;
+};
+
+const SYNC_LABEL: Record<RemoteState, string> = {
+  loading: 'Tekshirilmoqda…',
+  saving: 'Saqlanmoqda…',
+  synced: 'Hammaga ko\'rinadi',
+  empty: 'Bazaga yozilmoqda…',
+  offline: 'Serverga ulanmadi',
 };
 
 type Tab = CatalogKind | 'cars' | 'services' | 'promos';
@@ -94,7 +104,7 @@ function FilePick({
   );
 }
 
-export default function Admin({ data, onChange, onReset }: Props) {
+export default function Admin({ data, onChange, onReset, sync }: Props) {
   const [signedIn, setSignedIn] = useState(() => isSignedIn());
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
@@ -400,6 +410,10 @@ export default function Admin({ data, onChange, onReset }: Props) {
             <Icon name="sliders" size={13} /> Admin
           </span>
           <div className="admin__actions">
+            <span className={`admin__sync admin__sync--${sync}`}>
+              {sync === 'synced' ? '✓ ' : ''}
+              {SYNC_LABEL[sync]}
+            </span>
             <button type="button" className="adm-logout" onClick={handleLogout}>
               <Icon name="close" size={13} /> Chiqish
             </button>

@@ -445,18 +445,28 @@ function withTimeout<T>(task: Promise<T>, ms: number): Promise<T | null> {
 
 /** Firebase Realtime Database'dagi umumiy katalog. */
 async function fetchFirebaseData(): Promise<{ data: SiteData | null } | null> {
-  const snapshot = await withTimeout(get(ref(db, FIREBASE_PATH)), FIREBASE_TIMEOUT);
-  if (!snapshot || !snapshot.exists()) return null;
-  const data = normalizeData(snapshot.val() as Partial<SiteData>);
-  return data ? { data } : null;
+  try {
+    const snapshot = await withTimeout(get(ref(db, FIREBASE_PATH)), FIREBASE_TIMEOUT);
+    if (!snapshot || !snapshot.exists()) return null;
+    const data = normalizeData(snapshot.val() as Partial<SiteData>);
+    return data ? { data } : null;
+  } catch {
+    return null;
+  }
 }
 
 async function pushFirebaseData(data: SiteData): Promise<boolean> {
-  const written = await withTimeout(
-    set(ref(db, FIREBASE_PATH), data).then(() => true),
-    FIREBASE_TIMEOUT,
-  );
-  return written === true;
+  try {
+    /* Firebase `undefined` qiymatni qabul qilmaydi (masalan, rasm tanlanmagan). */
+    const clean = JSON.parse(JSON.stringify(data)) as SiteData;
+    const written = await withTimeout(
+      set(ref(db, FIREBASE_PATH), clean).then(() => true),
+      FIREBASE_TIMEOUT,
+    );
+    return written === true;
+  } catch {
+    return false;
+  }
 }
 
 async function fetchApiData(): Promise<{ data: SiteData | null } | null> {

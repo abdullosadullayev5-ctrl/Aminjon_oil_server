@@ -1,4 +1,6 @@
+import { get, ref, set } from 'firebase/database';
 import { adminKey } from './auth';
+import { db } from './firebase';
 
 export type CatalogKind = 'oil' | 'filter' | 'antifreeze';
 
@@ -419,14 +421,45 @@ export function saveData(data: SiteData): boolean {
 }
 
 const REMOTE_ENDPOINT = '/api/catalog';
+const FIREBASE_PATH = 'catalog';
+const FIREBASE_TIMEOUT = 8000;
 
 export type RemoteState = 'loading' | 'saving' | 'synced' | 'empty' | 'offline';
 
-/**
- * Umumiy katalogni serverdan oladi.
- * null — server yo'q (statik hosting); { data: null } — server bor, lekin hali saqlanmagan.
- */
-export async function fetchRemoteData(): Promise<{ data: SiteData | null } | null> {
+/** Tarmoq osilib qolsa ham sayt kutib qolmasligi uchun vaqt chegarasi. */
+function withTimeout<T>(task: Promise<T>, ms: number): Promise<T | null> {
+  return new Promise((resolve) => {
+    const id = window.setTimeout(() => resolve(null), ms);
+    task.then(
+      (value) => {
+        window.clearTimeout(id);
+        resolve(value);
+      },
+      () => {
+        window.clearTimeout(id);
+        resolve(null);
+      },
+    );
+  });
+}
+
+/** Firebase Realtime Database'dagi umumiy katalog. */
+async function fetchFirebaseData(): Promise<{ data: SiteData | null } | null> {
+  const snapshot = await withTimeout(get(ref(db, FIREBASE_PATH)), FIREBASE_TIMEOUT);
+  if (!snapshot || !snapshot.exists()) return null;
+  const data = normalizeData(snapshot.val() as Partial<SiteData>);
+  return data ? { data } : null;
+}
+
+async function pushFirebaseData(data: SiteData): Promise<boolean> {
+  const written = await withTimeout(
+    set(ref(db, FIREBASE_PATH), data).then(() => true),
+    FIREBASE_TIMEOUT,
+  );
+  return written === true;
+}
+
+async function fetchApiData(): Promise<{ data: SiteData | null } | null> {
   try {
     const response = await fetch(REMOTE_ENDPOINT, {
       headers: { accept: 'application/json' },
@@ -440,8 +473,7 @@ export async function fetchRemoteData(): Promise<{ data: SiteData | null } | nul
   }
 }
 
-/** Admin o'zgarishlarini serverga yozadi — shundan keyin hammaga ko'rinadi. */
-export async function pushRemoteData(data: SiteData): Promise<boolean> {
+async function pushApiData(data: SiteData): Promise<boolean> {
   try {
     const response = await fetch(REMOTE_ENDPOINT, {
       method: 'PUT',
@@ -452,6 +484,20 @@ export async function pushRemoteData(data: SiteData): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * Umumiy katalogni oladi: avval Firebase, u ishlamasa server zaxirasi.
+ * null — hech qaysi manba javob bermadi.
+ */
+export async function fetchRemoteData(): Promise<{ data: SiteData | null } | null> {
+  return (await fetchFirebaseData()) ?? (await fetchApiData());
+}
+
+/** Admin o'zgarishlarini umumiy bazaga yozadi — shundan keyin hammaga ko'rinadi. */
+export async function pushRemoteData(data: SiteData): Promise<boolean> {
+  const [firebaseOk, apiOk] = await Promise.all([pushFirebaseData(data), pushApiData(data)]);
+  return firebaseOk || apiOk;
 }
 
 export function createId(prefix: string): string {

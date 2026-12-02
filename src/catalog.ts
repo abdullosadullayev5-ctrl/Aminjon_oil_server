@@ -1,4 +1,4 @@
-import { get, ref, set } from 'firebase/database';
+import { get, onValue, ref, set } from 'firebase/database';
 import { adminKey } from './auth';
 import { db } from './firebase';
 
@@ -498,6 +498,24 @@ export async function fetchRemoteData(): Promise<{ data: SiteData | null } | nul
 export async function pushRemoteData(data: SiteData): Promise<boolean> {
   const [firebaseOk, apiOk] = await Promise.all([pushFirebaseData(data), pushApiData(data)]);
   return firebaseOk || apiOk;
+}
+
+/**
+ * Firebase'dagi katalogni jonli kuzatadi: admin bir qurilmada saqlasa,
+ * boshqa ochiq qurilmalarda ham darhol yangilanadi.
+ */
+export function subscribeRemoteData(onData: (data: SiteData) => void): () => void {
+  return onValue(
+    ref(db, FIREBASE_PATH),
+    (snapshot) => {
+      if (!snapshot.exists()) return;
+      const data = normalizeData(snapshot.val() as Partial<SiteData>);
+      if (data) onData(data);
+    },
+    () => {
+      /* ruxsat yo'q yoki tarmoq uzildi — sayt oxirgi ma'lumot bilan ishlaydi */
+    },
+  );
 }
 
 export function createId(prefix: string): string {

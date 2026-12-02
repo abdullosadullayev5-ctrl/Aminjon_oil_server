@@ -21,6 +21,7 @@ import {
   loadData,
   pushRemoteData,
   saveData,
+  subscribeRemoteData,
   type RemoteState,
   type SiteData,
 } from './catalog';
@@ -123,6 +124,16 @@ export default function App() {
   }, [data, isAdmin, remote]);
 
   useEffect(() => () => window.clearTimeout(pushTimer.current), []);
+
+  /* Boshqa qurilmada admin saqlagan bo'lsa, sahifa yangilanmasdan ko'rinadi. */
+  useEffect(() => {
+    if (isAdmin) return undefined;
+    return subscribeRemoteData((next) => {
+      remoteStamp.current = JSON.stringify(next);
+      setData(next);
+      setRemote('synced');
+    });
+  }, [isAdmin]);
 
   useEffect(() => {
     saveCart(cart);

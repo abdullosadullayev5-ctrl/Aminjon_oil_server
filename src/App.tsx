@@ -5,6 +5,7 @@ import Hero from './components/Hero';
 import CatalogHero, { type CatalogPage } from './components/CatalogHero';
 import CatalogLinks from './components/CatalogLinks';
 import Calculator from './components/Calculator';
+import QuickCalc from './components/QuickCalc';
 import Products from './components/Products';
 import ServicesSection from './components/ServicesSection';
 import PromoBanner from './components/PromoBanner';
@@ -64,7 +65,7 @@ export default function App() {
   const timer = useRef<number | undefined>(undefined);
 
   const isAdmin = route.startsWith('#/admin');
-  const page: CatalogPage | 'home' = route.startsWith('#/yoglar')
+  const page: CatalogPage | 'home' | 'calc' = route.startsWith('#/yoglar')
     ? 'oils'
     : route.startsWith('#/filtrlar')
       ? 'filters'
@@ -72,7 +73,9 @@ export default function App() {
         ? 'cars'
         : route.startsWith('#/antifriz')
           ? 'antifreeze'
-          : 'home';
+          : route.startsWith('#/kalkulyator')
+            ? 'calc'
+            : 'home';
 
   /* Umumiy katalog: admin qo'shgan mahsulotlar hamma qurilmada ko'rinadi. */
   useEffect(() => {
@@ -234,7 +237,7 @@ export default function App() {
       />
 
       {!isAdmin && page === 'home' && <Hero onBook={openBooking} />}
-      {!isAdmin && page !== 'home' && <CatalogHero page={page} />}
+      {!isAdmin && page !== 'home' && page !== 'calc' && <CatalogHero page={page} />}
 
       <main className={`page container ${isAdmin ? 'page--admin' : ''}`}>
         {isAdmin ? (
@@ -260,6 +263,8 @@ export default function App() {
             <CatalogLinks />
             <About />
           </>
+        ) : page === 'calc' ? (
+          <QuickCalc />
         ) : page === 'cars' ? (
           <>
             <CarTypes

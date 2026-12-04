@@ -5,6 +5,7 @@ import { LangProvider } from './i18n';
 import './styles/base.css';
 import './styles/layout.css';
 import './styles/components.css';
+import './styles/quickcalc.css';
 import './styles/admin.css';
 import './styles/cart.css';
 import './styles/theme.css';

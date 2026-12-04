@@ -16,7 +16,7 @@ type Props = {
   cartCount: number;
   onCartOpen: () => void;
   isAdmin: boolean;
-  page: CatalogPage | 'home';
+  page: CatalogPage | 'home' | 'calc';
   theme: Theme;
   onToggleTheme: () => void;
 };
@@ -124,7 +124,7 @@ export default function Header({
 
               <div className="refnav__drop">
                 <a
-                  className={`refnav__link ${!isAdmin && page !== 'home' ? 'is-active' : ''}`}
+                  className={`refnav__link ${!isAdmin && page !== 'home' && page !== 'calc' ? 'is-active' : ''}`}
                   href="#/yoglar"
                   onClick={close}
                 >
@@ -140,7 +140,11 @@ export default function Header({
                 </div>
               </div>
 
-              <a className="refnav__link" href="#kalkulyator" onClick={close}>
+              <a
+                className={`refnav__link ${!isAdmin && page === 'calc' ? 'is-active' : ''}`}
+                href="#/kalkulyator"
+                onClick={close}
+              >
                 {t('nav.calc')}
               </a>
 

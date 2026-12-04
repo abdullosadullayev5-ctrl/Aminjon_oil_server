@@ -1,4 +1,6 @@
 import {
+  useCallback,
+  useEffect,
   useState,
   type Dispatch,
   type FormEvent,
@@ -10,6 +12,12 @@ import Logo from './Logo';
 import ProductArt from './ProductArt';
 import { readImageFile } from '../imageUpload';
 import { isSignedIn, signIn, signOut } from '../auth';
+import { formatPrice } from '../data';
+import {
+  fetchRecords,
+  type CustomerRecord,
+  type VisitRecord,
+} from '../records';
 import {
   createId,
   type RemoteState,
@@ -36,12 +44,12 @@ const SYNC_LABEL: Record<RemoteState, string> = {
   offline: 'Serverga ulanmadi',
 };
 
-type Tab = CatalogKind | 'cars' | 'services' | 'promos';
+type Tab = CatalogKind | 'cars' | 'services' | 'promos' | 'buyers';
 
 const TABS: {
   id: Tab;
   label: string;
-  icon: 'droplet' | 'filter' | 'flask' | 'car' | 'wrench' | 'gift';
+  icon: 'droplet' | 'filter' | 'flask' | 'car' | 'wrench' | 'gift' | 'users';
 }[] = [
   { id: 'oil', label: 'Moylar', icon: 'droplet' },
   { id: 'filter', label: 'Filtrlar', icon: 'filter' },
@@ -49,7 +57,20 @@ const TABS: {
   { id: 'cars', label: 'Mashinalar', icon: 'car' },
   { id: 'services', label: 'Xizmatlar', icon: 'wrench' },
   { id: 'promos', label: 'Aksiyalar', icon: 'gift' },
+  { id: 'buyers', label: 'Xaridorlar', icon: 'users' },
 ];
+
+const formatAt = (value: string): string => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value || '—';
+  return date.toLocaleString('uz-UZ', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
 
 const EMPTY_PRODUCT = { name: '', spec: '', price: '', image: '' };
 const EMPTY_CAR = { label: '', note: '', image: '', price: '' };
@@ -117,6 +138,30 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
   const [serviceForm, setServiceForm] = useState(EMPTY_SERVICE);
   const [promoForm, setPromoForm] = useState(EMPTY_PROMO);
   const [error, setError] = useState('');
+
+  const [visits, setVisits] = useState<VisitRecord[]>([]);
+  const [customers, setCustomers] = useState<CustomerRecord[]>([]);
+  const [logLoading, setLogLoading] = useState(false);
+  const [logStamp, setLogStamp] = useState('');
+
+  const loadLogs = useCallback(() => {
+    setLogLoading(true);
+    void fetchRecords().then(({ visits: visitRows, customers: customerRows }) => {
+      setVisits(visitRows);
+      setCustomers(customerRows);
+      setLogLoading(false);
+      setLogStamp(
+        new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }),
+      );
+    });
+  }, []);
+
+  useEffect(() => {
+    if (signedIn) loadLogs();
+  }, [signedIn, loadLogs]);
+
+  const orders = customers.filter((item) => item.kind === 'order');
+  const bookings = customers.filter((item) => item.kind === 'booking');
 
   const oils = data.products.filter((item) => item.kind === 'oil');
   const filters = data.products.filter((item) => item.kind === 'filter');
@@ -458,7 +503,9 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                       ? data.cars.length
                       : item.id === 'services'
                         ? data.services.length
-                        : data.promos.length;
+                        : item.id === 'buyers'
+                          ? customers.length
+                          : data.promos.length;
               return (
                 <button
                   key={item.id}
@@ -959,6 +1006,125 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                   <Icon name="check" size={16} /> Qo'shish
                 </button>
               </form>
+            </>
+          )}
+
+          {tab === 'buyers' && (
+            <>
+              <div className="adm-logs">
+                <div className="adm-log">
+                  <div className="adm-log__head">
+                    <h3>
+                      <Icon name="users" size={16} /> Saytga kirganlar
+                    </h3>
+                    <b>{visits.length}</b>
+                  </div>
+                  {logLoading ? (
+                    <p className="adm-empty">Yuklanmoqda…</p>
+                  ) : visits.length === 0 ? (
+                    <p className="adm-empty">Hozircha ma'lumot yo'q.</p>
+                  ) : (
+                    <ul className="adm-log__list">
+                      {visits.slice(0, 80).map((item) => (
+                        <li key={item.id}>
+                          <span className="adm-log__when">{formatAt(item.at)}</span>
+                          <span className="adm-log__name">{item.device || 'Qurilma'}</span>
+                          <span className="adm-log__meta">
+                            Sahifa: {item.path || '#/'} · {item.lang || '—'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="adm-log">
+                  <div className="adm-log__head">
+                    <h3>
+                      <Icon name="cart" size={16} /> Sotib olganlar
+                    </h3>
+                    <b>{orders.length}</b>
+                  </div>
+                  {logLoading ? (
+                    <p className="adm-empty">Yuklanmoqda…</p>
+                  ) : orders.length === 0 ? (
+                    <p className="adm-empty">Hozircha buyurtma yo'q.</p>
+                  ) : (
+                    <ul className="adm-log__list">
+                      {orders.map((item) => (
+                        <li key={item.id}>
+                          <span className="adm-log__when">{formatAt(item.at)}</span>
+                          <span className="adm-log__name">{item.name}</span>
+                          {item.phone && (
+                            <a
+                              className="adm-log__phone"
+                              href={`tel:${item.phone.replace(/[^\d+]/g, '')}`}
+                            >
+                              {item.phone}
+                            </a>
+                          )}
+                          <span className="adm-log__meta">
+                            {item.items.map((line) => `${line.name} ×${line.qty}`).join(' · ') ||
+                              'Mahsulot tanlanmagan'}
+                          </span>
+                          <strong className="adm-log__sum">{formatPrice(item.total || 0)}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="adm-log">
+                  <div className="adm-log__head">
+                    <h3>
+                      <Icon name="calendar" size={16} /> Onlayn yozilganlar
+                    </h3>
+                    <b>{bookings.length}</b>
+                  </div>
+                  {logLoading ? (
+                    <p className="adm-empty">Yuklanmoqda…</p>
+                  ) : bookings.length === 0 ? (
+                    <p className="adm-empty">Hozircha onlayn yozilish yo'q.</p>
+                  ) : (
+                    <ul className="adm-log__list">
+                      {bookings.map((item) => (
+                        <li key={item.id}>
+                          <span className="adm-log__when">{formatAt(item.at)}</span>
+                          <span className="adm-log__name">{item.name}</span>
+                          {item.phone && (
+                            <a
+                              className="adm-log__phone"
+                              href={`tel:${item.phone.replace(/[^\d+]/g, '')}`}
+                            >
+                              {item.phone}
+                            </a>
+                          )}
+                          <span className="adm-log__meta">Borish vaqti: {item.visit || '—'}</span>
+                          {item.items.length > 0 && (
+                            <span className="adm-log__meta">
+                              {item.items.map((line) => `${line.name} ×${line.qty}`).join(' · ')}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+
+              <div className="adm-log__bar">
+                <span>
+                  {logStamp ? `Oxirgi yangilanish: ${logStamp}` : "Ma'lumot yuklanmoqda…"}
+                </span>
+                <button
+                  type="button"
+                  className="adm-reset"
+                  onClick={loadLogs}
+                  disabled={logLoading}
+                >
+                  {logLoading ? 'Yuklanmoqda…' : 'Yangilash'}
+                </button>
+              </div>
             </>
           )}
 

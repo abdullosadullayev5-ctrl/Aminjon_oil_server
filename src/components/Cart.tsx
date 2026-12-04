@@ -4,6 +4,7 @@ import { ADDRESS, PHONE, formatPrice } from '../data';
 import { useLang } from '../i18n';
 import { cartTotal, type CartLine } from '../cart';
 import { orderTelegramLink, sendOrderToTelegram } from '../telegram';
+import { saveCustomerRecord } from '../records';
 
 type Props = {
   lines: CartLine[];
@@ -64,6 +65,13 @@ export default function Cart({ lines, onClose, onInc, onDec, onRemove, onClear }
     }
     setSending(true);
     setStatus('');
+    await saveCustomerRecord({
+      kind: 'order',
+      name,
+      phone,
+      total,
+      items: lines.map((line) => ({ name: line.name, qty: line.qty, price: line.price })),
+    });
     const result = await sendOrderToTelegram(orderText);
     setSending(false);
     setStatus(result);

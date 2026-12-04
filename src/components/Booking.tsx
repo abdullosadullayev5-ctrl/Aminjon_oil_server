@@ -4,6 +4,7 @@ import { ADDRESS, PHONE, PHONE_HREF, formatPrice } from '../data';
 import { useLang } from '../i18n';
 import { cartTotal, type CartLine } from '../cart';
 import { orderTelegramLink, sendOrderToTelegram } from '../telegram';
+import { saveCustomerRecord } from '../records';
 
 type Props = {
   lines: CartLine[];
@@ -94,6 +95,14 @@ export default function Booking({ lines, onClose, onSent }: Props) {
     }
     setSending(true);
     setStatus('');
+    await saveCustomerRecord({
+      kind: lines.length > 0 ? 'order' : 'booking',
+      name,
+      phone,
+      visit: visit ? formatVisit(visit) : '',
+      total,
+      items: lines.map((line) => ({ name: line.name, qty: line.qty, price: line.price })),
+    });
     const result = await sendOrderToTelegram(orderText);
     setSending(false);
     if (result === 'sent') {

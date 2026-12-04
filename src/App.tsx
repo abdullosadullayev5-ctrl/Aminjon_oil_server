@@ -34,6 +34,7 @@ import {
   type CartLine,
 } from './cart';
 import { useLang } from './i18n';
+import { trackVisit } from './records';
 
 export type Theme = 'light' | 'dark';
 
@@ -133,6 +134,11 @@ export default function App() {
       setData(next);
       setRemote('synced');
     });
+  }, [isAdmin]);
+
+  /* Saytga kirgan xaridorlar admin panelda ko'rinadi. */
+  useEffect(() => {
+    if (!isAdmin) trackVisit();
   }, [isAdmin]);
 
   useEffect(() => {
@@ -241,6 +247,15 @@ export default function App() {
               <ServicesSection services={data.services} />
               <PromoBanner promo={bannerPromo} />
             </div>
+
+            <Calculator
+              oils={oils}
+              filters={filters}
+              cars={data.cars}
+              services={data.services}
+              onAdd={addToCartHandler}
+              onOpenCart={openCart}
+            />
 
             <CatalogLinks />
             <About />

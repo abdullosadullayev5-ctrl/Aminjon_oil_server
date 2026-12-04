@@ -44,12 +44,12 @@ const SYNC_LABEL: Record<RemoteState, string> = {
   offline: 'Serverga ulanmadi',
 };
 
-type Tab = CatalogKind | 'cars' | 'services' | 'promos' | 'buyers';
+type Tab = CatalogKind | 'cars' | 'services' | 'promos' | 'buyers' | 'gallery';
 
 const TABS: {
   id: Tab;
   label: string;
-  icon: 'droplet' | 'filter' | 'flask' | 'car' | 'wrench' | 'gift' | 'users';
+  icon: 'droplet' | 'filter' | 'flask' | 'car' | 'wrench' | 'gift' | 'users' | 'info';
 }[] = [
   { id: 'oil', label: 'Moylar', icon: 'droplet' },
   { id: 'filter', label: 'Filtrlar', icon: 'filter' },
@@ -58,6 +58,7 @@ const TABS: {
   { id: 'services', label: 'Xizmatlar', icon: 'wrench' },
   { id: 'promos', label: 'Aksiyalar', icon: 'gift' },
   { id: 'buyers', label: 'Xaridorlar', icon: 'users' },
+  { id: 'gallery', label: 'Galereya', icon: 'info' },
 ];
 
 const formatAt = (value: string): string => {
@@ -363,6 +364,34 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
     onChange((current) => ({ ...current, promos: current.promos.filter((row) => row.id !== item.id) }));
   };
 
+  /* ---------- Galereya ---------- */
+  const addGalleryImages = (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const list = Array.from(files);
+    void (async () => {
+      const images: string[] = [];
+      for (const file of list) {
+        try {
+          const image = await readImageFile(file);
+          images.push(image);
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Rasmni yuklab bo'lmadi.");
+        }
+      }
+      if (images.length > 0) {
+        onChange((current) => ({ ...current, gallery: [...current.gallery, ...images] }));
+        setError('');
+      }
+    })();
+  };
+
+  const removeGalleryImage = (index: number) => {
+    onChange((current) => ({
+      ...current,
+      gallery: current.gallery.filter((_, i) => i !== index),
+    }));
+  };
+
   const reset = () => {
     if (
       window.confirm(
@@ -505,7 +534,9 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                         ? data.services.length
                         : item.id === 'buyers'
                           ? customers.length
-                          : data.promos.length;
+                          : item.id === 'gallery'
+                            ? data.gallery.length
+                            : data.promos.length;
               return (
                 <button
                   key={item.id}
@@ -1005,6 +1036,57 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                 <button className="btn btn--primary" type="submit">
                   <Icon name="check" size={16} /> Qo'shish
                 </button>
+              </form>
+            </>
+          )}
+
+          {tab === 'gallery' && (
+            <>
+              <div className="adm-head adm-head--gallery">
+                <span>Rasmlar ({data.gallery.length})</span>
+              </div>
+
+              <div className="admin__list">
+                {data.gallery.length === 0 && (
+                  <p className="adm-empty">Hozircha rasm yo'q. Quyida yuklang.</p>
+                )}
+
+                <div className="adm-gallery">
+                  {data.gallery.map((src, index) => (
+                    <div className="adm-gallery__item" key={index}>
+                      <img src={src} alt="" />
+                      <button
+                        type="button"
+                        className="adm-gallery__del"
+                        onClick={() => removeGalleryImage(index)}
+                        aria-label="O'chirish"
+                      >
+                        <Icon name="close" size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <form className="admin__form admin__form--gallery" onSubmit={(event) => event.preventDefault()}>
+                <div className="field">
+                  <label htmlFor="gallery-files">Rasmlar (bir nechta tanlash mumkin)</label>
+                  <input
+                    id="gallery-files"
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="adm-file"
+                    onChange={(event) => {
+                      addGalleryImages(event.target.files);
+                      event.target.value = '';
+                    }}
+                  />
+                </div>
+                <p className="adm-hint">
+                  Yog' rasmlari, mashina rasmlari va boshqa rasmlarni xohlagancha yuklang. Har bir rasm
+                  avtomatik kichraytiriladi.
+                </p>
               </form>
             </>
           )}

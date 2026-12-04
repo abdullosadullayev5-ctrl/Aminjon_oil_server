@@ -7,6 +7,7 @@ import CatalogLinks from './components/CatalogLinks';
 import Calculator from './components/Calculator';
 import QuickCalc from './components/QuickCalc';
 import Products from './components/Products';
+import Gallery from './components/Gallery';
 import ServicesSection from './components/ServicesSection';
 import PromoBanner from './components/PromoBanner';
 import CarTypes from './components/CarTypes';
@@ -261,6 +262,7 @@ export default function App() {
             />
 
             <CatalogLinks />
+            <Gallery images={data.gallery} />
             <About />
           </>
         ) : page === 'calc' ? (

@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Icon } from '../icons';
 import ProductArt from './ProductArt';
 import { formatPrice } from '../data';
 import { useLang } from '../i18n';
+import Lightbox from './Lightbox';
 import type { CatalogItem } from '../catalog';
 import type { CartInput } from '../cart';
 
@@ -28,6 +30,7 @@ export default function Products({
   const list = items.filter((item) =>
     `${item.name} ${item.spec}`.toLowerCase().includes(needle),
   );
+  const [enlarged, setEnlarged] = useState<string | null>(null);
 
   return (
     <section className="products section-card" id="mahsulotlar">
@@ -61,7 +64,18 @@ export default function Products({
             <article className="product" key={product.id}>
               {product.badge && <span className="product__badge">{product.badge}</span>}
               <div className="product__media">
-                <ProductArt item={product} />
+                {product.image ? (
+                  <button
+                    type="button"
+                    className="product__media-btn"
+                    onClick={() => setEnlarged(product.image as string)}
+                    aria-label={t('gallery.enlarge')}
+                  >
+                    <ProductArt item={product} />
+                  </button>
+                ) : (
+                  <ProductArt item={product} />
+                )}
               </div>
               <h3>{product.name}</h3>
               <p>{product.spec}</p>
@@ -85,6 +99,9 @@ export default function Products({
             </article>
           ))}
         </div>
+      )}
+      {enlarged && (
+        <Lightbox images={[enlarged]} index={0} onClose={() => setEnlarged(null)} onIndex={() => {}} />
       )}
     </section>
   );

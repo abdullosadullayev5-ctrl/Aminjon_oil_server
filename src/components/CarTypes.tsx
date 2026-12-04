@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '../icons';
+import Lightbox from './Lightbox';
 import { formatPrice } from '../data';
 import { useLang } from '../i18n';
 import type { CarRecord, ServiceRecord } from '../catalog';
@@ -16,6 +17,7 @@ export default function CarTypes({ cars, services, onAdd, onOpenCart }: Props) {
   const { t, label } = useLang();
   const currency = t('common.currency');
   const [activeId, setActiveId] = useState(() => cars[0]?.id ?? '');
+  const [enlarged, setEnlarged] = useState<string | null>(null);
 
   useEffect(() => {
     if (cars.length > 0 && !cars.some((item) => item.id === activeId)) setActiveId(cars[0].id);
@@ -48,11 +50,21 @@ export default function CarTypes({ cars, services, onAdd, onOpenCart }: Props) {
                 onClick={() => setActiveId(item.id)}
               >
                 <span className="carcard__media">
-                  <img
-                    src={item.image || '/images/car-sedan.jpg'}
-                    alt={label('car', item.id, item.label)}
-                    loading="lazy"
-                  />
+                  <button
+                    type="button"
+                    className="carcard__media-btn"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setEnlarged(item.image || '/images/car-sedan.jpg');
+                    }}
+                    aria-label="Kattalashtirish"
+                  >
+                    <img
+                      src={item.image || '/images/car-sedan.jpg'}
+                      alt={label('car', item.id, item.label)}
+                      loading="lazy"
+                    />
+                  </button>
                 </span>
                 <b>{label('car', item.id, item.label)}</b>
                 <small>{item.note}</small>
@@ -100,6 +112,9 @@ export default function CarTypes({ cars, services, onAdd, onOpenCart }: Props) {
         </div>
       ) : (
         <p className="empty">{t('calc.emptyHint')}</p>
+      )}
+      {enlarged && (
+        <Lightbox images={[enlarged]} index={0} onClose={() => setEnlarged(null)} onIndex={() => {}} />
       )}
     </section>
   );

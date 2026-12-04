@@ -41,6 +41,7 @@ export type SiteData = {
   cars: CarRecord[];
   services: ServiceRecord[];
   promos: PromoRecord[];
+  gallery: string[];
 };
 
 export const DEFAULT_DATA: SiteData = {
@@ -367,6 +368,7 @@ export const DEFAULT_DATA: SiteData = {
       active: true,
     },
   ],
+  gallery: [],
 };
 
 const STORAGE_KEY = 'aminjon-oil-servis:data:v3';
@@ -387,6 +389,7 @@ export function normalizeData(parsed: Partial<SiteData> | null | undefined): Sit
     cars: Array.isArray(parsed.cars) ? parsed.cars : fallback.cars,
     services: Array.isArray(parsed.services) ? parsed.services : fallback.services,
     promos: Array.isArray(parsed.promos) ? parsed.promos : fallback.promos,
+    gallery: Array.isArray(parsed.gallery) ? parsed.gallery : fallback.gallery,
   };
 }
 

@@ -194,6 +194,8 @@ const uz: Dict = {
   'home.filters': 'Moy, havo va salon filtrlari',
   'home.cars': "Rusum bo'yicha xizmat narxlari",
   'home.antifreeze': 'Sovutish suyuqligi −40 °C',
+  'gallery.title': 'Galereya',
+  'gallery.enlarge': 'Kattalashtirish',
 };
 
 const uzc: Dict = {
@@ -364,6 +366,8 @@ const uzc: Dict = {
   'home.filters': 'Мой, ҳаво ва салон фильтрлари',
   'home.cars': 'Русум бўйича хизмат нархлари',
   'home.antifreeze': 'Совутиш суюқлиги −40 °C',
+  'gallery.title': 'Галерея',
+  'gallery.enlarge': 'Катталаштириш',
 };
 
 const ru: Dict = {
@@ -531,6 +535,8 @@ const ru: Dict = {
   'home.filters': 'Масляные, воздушные, салонные',
   'home.cars': 'Цены услуг по марке',
   'home.antifreeze': 'Охлаждающая жидкость −40 °C',
+  'gallery.title': 'Галерея',
+  'gallery.enlarge': 'Увеличить',
 };
 
 const en: Dict = {
@@ -699,6 +705,8 @@ const en: Dict = {
   'home.filters': 'Oil, air and cabin filters',
   'home.cars': 'Service prices by brand',
   'home.antifreeze': 'Coolant down to −40 °C',
+  'gallery.title': 'Gallery',
+  'gallery.enlarge': 'Enlarge',
 };
 
 const DICTS: Record<Lang, Dict> = { uz, uzc, ru, en };

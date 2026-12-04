@@ -9,6 +9,7 @@ const LINKS = [
   { key: 'nav.filters', href: '#/filtrlar' },
   { key: 'nav.cars', href: '#/mashinalar' },
   { key: 'nav.antifreeze', href: '#/antifriz' },
+  { key: 'nav.calc', href: '#kalkulyator' },
   { key: 'nav.about', href: '#biz' },
   { key: 'nav.contact', href: '#aloqa' },
   { key: 'nav.admin', href: '#/admin' },

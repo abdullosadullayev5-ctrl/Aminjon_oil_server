@@ -140,6 +140,10 @@ export default function Header({
                 </div>
               </div>
 
+              <a className="refnav__link" href="#kalkulyator" onClick={close}>
+                {t('nav.calc')}
+              </a>
+
               <a className="refnav__link" href="#biz" onClick={close}>
                 {t('nav.about')}
               </a>

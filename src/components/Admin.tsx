@@ -139,6 +139,7 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
   const [serviceForm, setServiceForm] = useState(EMPTY_SERVICE);
   const [promoForm, setPromoForm] = useState(EMPTY_PROMO);
   const [error, setError] = useState('');
+  const [uploading, setUploading] = useState(0);
 
   const [visits, setVisits] = useState<VisitRecord[]>([]);
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
@@ -194,8 +195,9 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
     setError('');
   };
 
-  /* ---------- Kompyuterdan rasm ---------- */
+  /* ---------- Telefondan yoki kompyuterdan rasm ---------- */
   const pickImage = (file: File, apply: (image: string) => void) => {
+    setUploading((count) => count + 1);
     void uploadImage(file)
       .then((image) => {
         apply(image);
@@ -203,7 +205,8 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
       })
       .catch((err: unknown) => {
         setError(err instanceof Error ? err.message : "Rasmni yuklab bo'lmadi.");
-      });
+      })
+      .finally(() => setUploading((count) => Math.max(0, count - 1)));
   };
 
   /* ---------- Mahsulotlar ---------- */
@@ -383,6 +386,18 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
         setError(`${failed} ta rasmni yuklab bo'lmadi. Qayta urinib ko'ring.`);
       }
     })();
+  };
+
+  /** Mavjud galereya rasmini yangisiga almashtiradi (telefondan ham). */
+  const replaceGalleryImage = (index: number, file: File) => {
+    const previous = data.gallery[index];
+    pickImage(file, (image) => {
+      onChange((current) => ({
+        ...current,
+        gallery: current.gallery.map((src, i) => (i === index ? image : src)),
+      }));
+      if (previous && previous !== image) void deleteImage(previous);
+    });
   };
 
   const removeGalleryImage = (index: number) => {
@@ -1057,6 +1072,13 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                   {data.gallery.map((src, index) => (
                     <div className="adm-gallery__item" key={index}>
                       <img src={src} alt="" />
+                      <FilePick
+                        className="adm-gallery__pick"
+                        hint="Almashtirish"
+                        onPick={(file) => replaceGalleryImage(index, file)}
+                      >
+                        <span className="adm-gallery__pickface" />
+                      </FilePick>
                       <button
                         type="button"
                         className="adm-gallery__del"
@@ -1086,8 +1108,10 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                   />
                 </div>
                 <p className="adm-hint">
-                  Yog' rasmlari, mashina rasmlari va boshqa rasmlarni xohlagancha yuklang. Har
-                  bir rasm serverga saqlanadi va saytda bosib kattalashtirib ko'rish mumkin.
+                  Yog' rasmlari, mashina rasmlari va boshqa rasmlarni xohlagancha yuklang —
+                  telefonda bir vaqtda bir nechta rasm tanlash ham mumkin. Har bir rasm serverga
+                  saqlanadi va saytda bosib kattalashtirib ko'rish mumkin. Mavjud rasmni
+                  almashtirish uchun uning ustiga bosing.
                 </p>
               </form>
             </>
@@ -1212,14 +1236,20 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
             </>
           )}
 
+          {uploading > 0 && (
+            <p className="adm-hint adm-hint--busy">
+              <Icon name="info" size={13} /> Rasm yuklanmoqda… ({uploading}) — sahifani yopmang.
+            </p>
+          )}
+
           {error && <p className="adm-error">{error}</p>}
         </section>
 
         <div className="admin__foot">
           <span>
-            <Icon name="info" size={14} /> Rasmni almashtirish uchun rasmning ustiga bosing va
-            telefondan yoki kompyuterdan tanlang. Rasmlar brauzer xotirasida saqlanadi — 15–20
-            tadan ko'p yuklamang.
+            <Icon name="info" size={14} /> Rasmni almashtirish uchun rasmning ustiga bosing —
+            telefondan suratga oling yoki galereyadan tanlang. Rasmlar serverda saqlanadi, soni
+            cheklanmagan va saytda bosib kattalashtirib ko'rish mumkin.
           </span>
           <button type="button" className="adm-reset" onClick={reset}>
             Boshlang'ich holatga qaytarish

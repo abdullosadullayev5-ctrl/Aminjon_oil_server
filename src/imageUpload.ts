@@ -4,34 +4,60 @@ import { adminKey } from './auth';
  * Rasmlar serverga (D1 bazasidagi `images` jadvaliga) yuklanadi va katalogda
  * faqat havola saqlanadi. Shu tufayli rasmlar soni cheklanmaydi, sahifa tez
  * ochiladi va kattalashtirilganda rasm sifatli ko'rinadi.
+ *
+ * Telefon rasmlari katta bo'ladi (3–15 MB, 12 MP), shuning uchun rasm fayl
+ * xotirasiga to'liq o'qilmaydi: brauzer obyekt havolasi orqali ochiladi,
+ * keyin bir necha bosqichda kichraytirilib siqiladi.
  */
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const UPLOAD_LIMIT = 1_100_000;
 
-function readAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error("Faylni o'qib bo'lmadi."));
-    reader.readAsDataURL(file);
-  });
+/** Telefonda ba'zi brauzerlar fayl turini bo'sh beradi — nom bo'yicha ham tekshiramiz. */
+const IMAGE_NAME = /\.(jpe?g|png|webp|gif|bmp|hei[cf]|avif)$/i;
+/** Server to'g'ridan-to'g'ri qabul qiladigan turlar (siqish ishlamagan holat uchun). */
+const RAW_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+
+/** Kattalashtirish uchun yetarli, lekin bazaga sig'adigan bosqichlar. */
+const STEPS: [number, number][] = [
+  [1600, 0.82],
+  [1500, 0.76],
+  [1400, 0.7],
+  [1280, 0.64],
+  [1200, 0.6],
+  [1080, 0.56],
+  [960, 0.5],
+];
+
+function isImageFile(file: File): boolean {
+  return file.type.startsWith('image/') || IMAGE_NAME.test(file.name || '');
 }
 
-function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
+/** Rasmni obyekt havolasi orqali ochadi (data URL kabi xotirani to'ldirmaydi). */
+function loadImage(file: File): Promise<HTMLImageElement> {
+  const url = URL.createObjectURL(file);
+  return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () =>
-      reject(new Error("Rasmni ochib bo'lmadi. JPG yoki PNG fayl tanlang."));
-    image.src = src;
+      reject(new Error("Bu rasmni brauzer ochmadi. Telefonda JPG yoki PNG rasm tanlang."));
+    image.src = url;
+  }).finally(() => {
+    /* Rasm allaqachon dekodlangan, havolani bo'shatish mumkin. */
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 }
 
-function drawJpeg(image: HTMLImageElement, maxSide: number, quality: number): Promise<Blob> {
-  const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
-  const width = Math.max(1, Math.round(image.width * scale));
-  const height = Math.max(1, Math.round(image.height * scale));
+function drawJpeg(
+  image: HTMLImageElement,
+  maxSide: number,
+  quality: number,
+): Promise<Blob> {
+  const naturalWidth = image.naturalWidth || image.width;
+  const naturalHeight = image.naturalHeight || image.height;
+  const scale = Math.min(1, maxSide / Math.max(naturalWidth, naturalHeight));
+  const width = Math.max(1, Math.round(naturalWidth * scale));
+  const height = Math.max(1, Math.round(naturalHeight * scale));
 
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -52,30 +78,17 @@ function drawJpeg(image: HTMLImageElement, maxSide: number, quality: number): Pr
   });
 }
 
-/** Tanlangan rasmni kattalashtirishga yaroqli o'lchamda serverga yuklaydi. */
-export async function uploadImage(file: File): Promise<string> {
-  if (!file.type.startsWith('image/')) {
-    throw new Error('Faqat rasm faylini tanlang (JPG, PNG, WebP).');
-  }
-  if (file.size > MAX_FILE_BYTES) {
-    throw new Error('Rasm juda katta — 25 MB dan kichik fayl tanlang.');
-  }
-
-  const dataUrl = await readAsDataUrl(file);
-  const image = await loadImage(dataUrl);
-
-  let blob = await drawJpeg(image, 1600, 0.82);
-  if (blob.size > UPLOAD_LIMIT) blob = await drawJpeg(image, 1400, 0.7);
-  if (blob.size > UPLOAD_LIMIT) blob = await drawJpeg(image, 1200, 0.62);
-  if (blob.size > UPLOAD_LIMIT) throw new Error("Rasm juda katta — boshqa rasm tanlang.");
-
+async function sendImage(blob: Blob): Promise<string> {
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 30000);
+  const timer = window.setTimeout(() => controller.abort(), 45000);
 
   try {
     const response = await fetch('/api/images', {
       method: 'POST',
-      headers: { 'content-type': 'image/jpeg', 'x-admin-key': adminKey() },
+      headers: {
+        'content-type': blob.type || 'image/jpeg',
+        'x-admin-key': adminKey(),
+      },
       body: blob,
       signal: controller.signal,
     });
@@ -93,6 +106,52 @@ export async function uploadImage(file: File): Promise<string> {
     throw error;
   } finally {
     window.clearTimeout(timer);
+  }
+}
+
+/** Tanlangan rasmni kattalashtirishga yaroqli o'lchamda serverga yuklaydi. */
+export async function uploadImage(file: File): Promise<string> {
+  if (!isImageFile(file)) {
+    throw new Error("Faqat rasm tanlang — telefonda galereya yoki kameradan oling.");
+  }
+  if (file.size > MAX_FILE_BYTES) {
+    throw new Error('Rasm juda katta — 25 MB dan kichik rasm tanlang.');
+  }
+
+  let blob: Blob | null = null;
+
+  try {
+    const image = await loadImage(file);
+    for (const [side, quality] of STEPS) {
+      blob = await drawJpeg(image, side, quality);
+      if (blob.size <= UPLOAD_LIMIT) break;
+    }
+  } catch {
+    blob = null;
+  }
+
+  if (!blob || blob.size > UPLOAD_LIMIT) {
+    /* Brauzer ochmagan format (masalan HEIC) yoki juda katta rasm: faylning
+       o'zini yuboramiz, agar server shu turni qabul qilsa. */
+    const rawOk = RAW_TYPES.has((file.type || '').toLowerCase()) && file.size <= UPLOAD_LIMIT;
+    if (!rawOk) {
+      if (!blob) {
+        throw new Error("Bu rasmni brauzer ochmadi. Telefonda JPG yoki PNG rasm tanlang.");
+      }
+      throw new Error("Rasm juda katta — boshqa rasm tanlang.");
+    }
+    blob = file;
+  }
+
+  try {
+    return await sendImage(blob);
+  } catch (error) {
+    /* Telefonda internet uzilishi ko'p uchraydi — bir marta qayta urinamiz. */
+    if (error instanceof TypeError) {
+      await new Promise((resolve) => window.setTimeout(resolve, 1200));
+      return await sendImage(blob);
+    }
+    throw error;
   }
 }
 

@@ -19,6 +19,25 @@ import {
   type VisitRecord,
 } from '../records';
 import {
+  deleteVehicle,
+  emptyVehicle,
+  fetchVehicles,
+  saveVehicle,
+  type FilterChange,
+  type VehicleCard,
+} from '../vehicles';
+import {
+  fetchSales,
+  fetchTelegramStatus,
+  linkTelegram,
+  removeSale,
+  testTelegram,
+  type Sale,
+  type SalesSummary,
+  type TelegramStatus,
+  type WorkerTotal,
+} from '../sales';
+import {
   createId,
   type RemoteState,
   type CatalogItem,
@@ -28,6 +47,11 @@ import {
   type ServiceRecord,
   type SiteData,
 } from '../catalog';
+import {
+  fetchReminders,
+  sendReminders,
+  type ReminderRow,
+} from '../reminders';
 
 type Props = {
   data: SiteData;
@@ -44,12 +68,30 @@ const SYNC_LABEL: Record<RemoteState, string> = {
   offline: 'Serverga ulanmadi',
 };
 
-type Tab = CatalogKind | 'cars' | 'services' | 'promos' | 'buyers' | 'gallery';
+type Tab =
+  | CatalogKind
+  | 'cars'
+  | 'services'
+  | 'promos'
+  | 'kassa'
+  | 'vehicles'
+  | 'buyers'
+  | 'gallery';
 
 const TABS: {
   id: Tab;
   label: string;
-  icon: 'droplet' | 'filter' | 'flask' | 'car' | 'wrench' | 'gift' | 'users' | 'info';
+  icon:
+    | 'droplet'
+    | 'filter'
+    | 'flask'
+    | 'car'
+    | 'wrench'
+    | 'gift'
+    | 'cart'
+    | 'shield'
+    | 'users'
+    | 'info';
 }[] = [
   { id: 'oil', label: 'Moylar', icon: 'droplet' },
   { id: 'filter', label: 'Filtrlar', icon: 'filter' },
@@ -57,6 +99,8 @@ const TABS: {
   { id: 'cars', label: 'Mashinalar', icon: 'car' },
   { id: 'services', label: 'Xizmatlar', icon: 'wrench' },
   { id: 'promos', label: 'Aksiyalar', icon: 'gift' },
+  { id: 'kassa', label: 'Kassa', icon: 'cart' },
+  { id: 'vehicles', label: 'Mijozlar', icon: 'shield' },
   { id: 'buyers', label: 'Xaridorlar', icon: 'users' },
   { id: 'gallery', label: 'Galereya', icon: 'info' },
 ];
@@ -77,6 +121,9 @@ const EMPTY_PRODUCT = { name: '', spec: '', price: '', image: '' };
 const EMPTY_CAR = { label: '', note: '', image: '', price: '' };
 const EMPTY_SERVICE = { name: '', price: '' };
 const EMPTY_PROMO = { badge: '', title: '', text: '' };
+const EMPTY_VEHICLE_FORM = { name: '', phone: '', plate: '', car: '' };
+const MAX_VEHICLE_PHOTOS = 5;
+const MAX_VEHICLE_FILTERS = 12;
 
 const toPrice = (value: string) => Number(value.replace(/\s/g, '').replace(',', '.'));
 
@@ -146,6 +193,28 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
   const [logLoading, setLogLoading] = useState(false);
   const [logStamp, setLogStamp] = useState('');
 
+  const [vehicles, setVehicles] = useState<VehicleCard[]>([]);
+  const [vehicleLoading, setVehicleLoading] = useState(false);
+  const [vehicleDraft, setVehicleDraft] = useState<VehicleCard | null>(null);
+  const [vehicleBaseline, setVehicleBaseline] = useState<string[]>([]);
+  const [vehicleForm, setVehicleForm] = useState(EMPTY_VEHICLE_FORM);
+  const [vehicleSearch, setVehicleSearch] = useState('');
+  const [vehicleSaving, setVehicleSaving] = useState(false);
+  const [vehicleNote, setVehicleNote] = useState('');
+
+  const [sales, setSales] = useState<Sale[]>([]);
+  const [salesWorkers, setSalesWorkers] = useState<WorkerTotal[]>([]);
+  const [salesTotals, setSalesTotals] = useState<SalesSummary | null>(null);
+  const [reminders, setReminders] = useState<ReminderRow[]>([]);
+  const [reminderSms, setReminderSms] = useState(true);
+  const [reminderNote, setReminderNote] = useState('');
+  const [reminderBusy, setReminderBusy] = useState(false);
+  const [salesLoading, setSalesLoading] = useState(false);
+  const [salesStamp, setSalesStamp] = useState('');
+  const [tgStatus, setTgStatus] = useState<TelegramStatus | null>(null);
+  const [tgBusy, setTgBusy] = useState(false);
+  const [tgMessage, setTgMessage] = useState('');
+
   const loadLogs = useCallback(() => {
     setLogLoading(true);
     void fetchRecords().then(({ visits: visitRows, customers: customerRows }) => {
@@ -158,9 +227,85 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
     });
   }, []);
 
+  const loadVehicles = useCallback(() => {
+    setVehicleLoading(true);
+    void fetchVehicles().then((rows) => {
+      setVehicles(rows);
+      setVehicleLoading(false);
+    });
+  }, []);
+
+  const loadReminders = useCallback(() => {
+    setReminderBusy(true);
+    void fetchReminders()
+      .then((result) => {
+        setReminders(result.reminders);
+        setReminderSms(result.smsConfigured);
+        setReminderNote(
+          result.sent > 0
+            ? `${result.sent} ta mijozga SMS eslatma yuborildi.`
+            : result.failed > 0
+              ? `SMS yuborilmadi: ${result.errors[0] ?? 'xato'}`
+              : '',
+        );
+      })
+      .catch((err: unknown) =>
+        setReminderNote(err instanceof Error ? err.message : 'Eslatmalar yuklanmadi.'),
+      )
+      .finally(() => setReminderBusy(false));
+  }, []);
+
+  const sendReminderNow = () => {
+    setReminderBusy(true);
+    setReminderNote('');
+    void sendReminders()
+      .then((result) => {
+        setReminders(result.reminders);
+        setReminderSms(result.smsConfigured);
+        setReminderNote(
+          result.sent > 0
+            ? `${result.sent} ta mijozga SMS yuborildi.`
+            : result.failed > 0
+              ? `SMS yuborilmadi: ${result.errors[0] ?? 'xato'}`
+              : "Yuboriladigan eslatma yo'q (telefon yoki keyingi sana kiritilmagan).",
+        );
+      })
+      .catch((err: unknown) =>
+        setReminderNote(err instanceof Error ? err.message : 'SMS yuborilmadi.'),
+      )
+      .finally(() => setReminderBusy(false));
+  };
+
   useEffect(() => {
     if (signedIn) loadLogs();
   }, [signedIn, loadLogs]);
+
+  useEffect(() => {
+    if (signedIn) loadVehicles();
+  }, [signedIn, loadVehicles]);
+
+  /* «Mijozlar» tabi ochilganda muddatli mijozlar va eslatma holati yuklanadi. */
+  useEffect(() => {
+    if (signedIn && tab === 'vehicles') loadReminders();
+  }, [signedIn, tab, loadReminders]);
+
+  const loadSales = useCallback(() => {
+    setSalesLoading(true);
+    void Promise.all([fetchSales(), fetchTelegramStatus()]).then(([payload, telegram]) => {
+      setSales(payload.sales);
+      setSalesWorkers(payload.workers);
+      setSalesTotals(payload.totals);
+      setTgStatus(telegram);
+      setSalesLoading(false);
+      setSalesStamp(
+        new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }),
+      );
+    });
+  }, []);
+
+  useEffect(() => {
+    if (signedIn) loadSales();
+  }, [signedIn, loadSales]);
 
   const orders = customers.filter((item) => item.kind === 'order');
   const bookings = customers.filter((item) => item.kind === 'booking');
@@ -374,16 +519,20 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
     void (async () => {
       setError('');
       let failed = 0;
+      let reason = '';
       for (const file of list) {
         try {
           const image = await uploadImage(file);
           onChange((current) => ({ ...current, gallery: [...current.gallery, image] }));
-        } catch {
+        } catch (err: unknown) {
           failed += 1;
+          if (!reason && err instanceof Error) reason = err.message;
         }
       }
       if (failed > 0) {
-        setError(`${failed} ta rasmni yuklab bo'lmadi. Qayta urinib ko'ring.`);
+        setError(
+          `${failed} ta rasmni yuklab bo'lmadi${reason ? `: ${reason}` : ''}`,
+        );
       }
     })();
   };
@@ -400,13 +549,261 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
     });
   };
 
+  /* Tez ketma-ket bosilganda ham indekslar siljib ketmasligi uchun rasm manzili bo'yicha o'chiriladi. */
   const removeGalleryImage = (index: number) => {
     const src = data.gallery[index];
-    if (src) void deleteImage(src);
+    if (!src) return;
+    void deleteImage(src);
     onChange((current) => ({
       ...current,
-      gallery: current.gallery.filter((_, i) => i !== index),
+      gallery: current.gallery.filter((item) => item !== src),
     }));
+  };
+
+  /* ---------- Mijoz kartalari ---------- */
+  const openVehicle = (row: VehicleCard) => {
+    setVehicleDraft(JSON.parse(JSON.stringify(row)) as VehicleCard);
+    setVehicleBaseline([...row.photos]);
+    setVehicleNote('');
+    setError('');
+  };
+
+  /** Saqlanmagan yangi rasmlarni serverdan tozalab, kartani yopadi. */
+  const closeVehicle = () => {
+    if (vehicleDraft) {
+      for (const photo of vehicleDraft.photos) {
+        if (!vehicleBaseline.includes(photo)) void deleteImage(photo);
+      }
+    }
+    setVehicleDraft(null);
+    setVehicleBaseline([]);
+    setVehicleNote('');
+  };
+
+  const patchVehicle = (patch: Partial<VehicleCard>) => {
+    setVehicleNote('');
+    setVehicleDraft((current) => (current ? { ...current, ...patch } : current));
+  };
+
+  /** Avval mijoz ismi, raqam va mashina nomi kiritiladi — karta darhol yaratiladi. */
+  const addVehicle = (event: FormEvent) => {
+    event.preventDefault();
+    const name = vehicleForm.name.trim();
+    const plate = vehicleForm.plate.trim().toUpperCase();
+    const car = vehicleForm.car.trim();
+    if (name.length < 2) {
+      setError('Mijoz ismini kiriting.');
+      return;
+    }
+    if (plate.length < 2) {
+      setError('Mashina raqamini kiriting.');
+      return;
+    }
+    if (car.length < 2) {
+      setError('Mashina nomini kiriting.');
+      return;
+    }
+    setError('');
+    void (async () => {
+      try {
+        const saved = await saveVehicle({
+          ...emptyVehicle(),
+          name,
+          phone: vehicleForm.phone.trim(),
+          plate,
+          car,
+        });
+        setVehicles((current) => [saved, ...current.filter((row) => row.id !== saved.id)]);
+        setVehicleForm(EMPTY_VEHICLE_FORM);
+        openVehicle(saved);
+        setVehicleNote("Mijoz qo'shildi");
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "Mijozni qo'shib bo'lmadi.");
+      }
+    })();
+  };
+
+  const saveVehicleDraft = () => {
+    const draft = vehicleDraft;
+    if (!draft) return;
+    if (!draft.name.trim() || !draft.plate.trim() || !draft.car.trim()) {
+      setError("Mijoz ismi, mashina raqami va mashina nomi to'ldirilishi shart.");
+      return;
+    }
+    setVehicleSaving(true);
+    setError('');
+    void (async () => {
+      try {
+        const saved = await saveVehicle(draft);
+        for (const photo of vehicleBaseline) {
+          if (!saved.photos.includes(photo)) void deleteImage(photo);
+        }
+        setVehicles((current) => [saved, ...current.filter((row) => row.id !== saved.id)]);
+        setVehicleDraft(saved);
+        setVehicleBaseline([...saved.photos]);
+        setVehicleNote('Saqlandi ✓');
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "Saqlab bo'lmadi.");
+      } finally {
+        setVehicleSaving(false);
+      }
+    })();
+  };
+
+  const removeVehicle = (row: VehicleCard) => {
+    if (!window.confirm(`${row.plate} — ${row.name} kartasi o'chirilsinmi?`)) return;
+    void (async () => {
+      try {
+        await deleteVehicle(row.id);
+        setVehicles((current) => current.filter((item) => item.id !== row.id));
+        if (vehicleDraft?.id === row.id) {
+          setVehicleDraft(null);
+          setVehicleBaseline([]);
+          setVehicleNote('');
+        }
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "O'chirib bo'lmadi.");
+      }
+    })();
+  };
+
+  /** 4–5 tagacha rasm: telefonda bir vaqtda bir nechta tanlash mumkin. */
+  const addVehiclePhotos = (files: FileList | null) => {
+    if (!files || files.length === 0 || !vehicleDraft) return;
+    const draftId = vehicleDraft.id;
+    const free = MAX_VEHICLE_PHOTOS - vehicleDraft.photos.length;
+    if (free <= 0) {
+      setError(`Bitta kartaga ko'pi bilan ${MAX_VEHICLE_PHOTOS} ta rasm qo'shiladi.`);
+      return;
+    }
+    const list = Array.from(files).slice(0, free);
+    setUploading((count) => count + 1);
+    void (async () => {
+      setError('');
+      let failed = 0;
+      for (const file of list) {
+        try {
+          const image = await uploadImage(file);
+          setVehicleDraft((current) =>
+            current && current.id === draftId
+              ? {
+                  ...current,
+                  photos: [...current.photos, image].slice(0, MAX_VEHICLE_PHOTOS),
+                }
+              : current,
+          );
+        } catch {
+          failed += 1;
+        }
+      }
+      if (failed > 0) {
+        setError(`${failed} ta rasmni yuklab bo'lmadi. Qayta urinib ko'ring.`);
+      }
+    })().finally(() => setUploading((count) => Math.max(0, count - 1)));
+  };
+
+  /* Eski rasmlar faqat «Saqlash» bosilganda o'chiriladi — bekor qilinsa karta buzilmaydi. */
+  const replaceVehiclePhoto = (index: number, file: File) => {
+    pickImage(file, (image) => {
+      setVehicleDraft((current) =>
+        current
+          ? { ...current, photos: current.photos.map((src, i) => (i === index ? image : src)) }
+          : current,
+      );
+    });
+  };
+
+  const removeVehiclePhoto = (index: number) => {
+    setVehicleDraft((current) =>
+      current ? { ...current, photos: current.photos.filter((_, i) => i !== index) } : current,
+    );
+  };
+
+  const patchFilter = (index: number, patch: Partial<FilterChange>) =>
+    setVehicleDraft((current) =>
+      current
+        ? {
+            ...current,
+            filters: current.filters.map((row, i) => (i === index ? { ...row, ...patch } : row)),
+          }
+        : current,
+    );
+
+  const addFilterRow = () =>
+    setVehicleDraft((current) =>
+      current && current.filters.length < MAX_VEHICLE_FILTERS
+        ? { ...current, filters: [...current.filters, { name: '', at: '', next: '' }] }
+        : current,
+    );
+
+  const removeFilterRow = (index: number) =>
+    setVehicleDraft((current) =>
+      current ? { ...current, filters: current.filters.filter((_, i) => i !== index) } : current,
+    );
+
+  /** Keyingi almashtirish sanasigacha qolgan kunlar. */
+  const daysLeft = (value: string): number | null => {
+    if (!value) return null;
+    const target = new Date(`${value}T00:00:00`).getTime();
+    if (Number.isNaN(target)) return null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return Math.round((target - today.getTime()) / 86_400_000);
+  };
+
+  const dueBadge = (days: number | null) => {
+    if (days === null) return null;
+    const tone = days < 0 ? 'is-late' : days <= 14 ? 'is-soon' : 'is-ok';
+    const label =
+      days < 0
+        ? `Muddat ${Math.abs(days)} kun oldin o'tdi`
+        : days === 0
+          ? 'Bugun almashtirish kerak'
+          : `${days} kun qoldi`;
+    return <span className={`adm-veh__badge ${tone}`}>{label}</span>;
+  };
+
+  const shownVehicles = (() => {
+    const query = vehicleSearch.trim().toLowerCase();
+    if (!query) return vehicles;
+    return vehicles.filter((row) =>
+      `${row.plate} ${row.car} ${row.name} ${row.phone}`.toLowerCase().includes(query),
+    );
+  })();
+
+  /* ---------- Kassa savdolari va Telegram ---------- */
+  const connectTelegram = () => {
+    setTgBusy(true);
+    setTgMessage('');
+    void linkTelegram()
+      .then(({ label }) => {
+        setTgMessage(label ? `Ulandi: ${label}` : 'Bot ulandi.');
+        return fetchTelegramStatus().then(setTgStatus);
+      })
+      .catch((err: unknown) =>
+        setTgMessage(err instanceof Error ? err.message : "Botni ulab bo'lmadi."),
+      )
+      .finally(() => setTgBusy(false));
+  };
+
+  const sendTelegramTest = () => {
+    setTgBusy(true);
+    setTgMessage('');
+    void testTelegram()
+      .then(() => setTgMessage('Test xabar yuborildi — Telegramni tekshiring.'))
+      .catch((err: unknown) =>
+        setTgMessage(err instanceof Error ? err.message : 'Xabar yuborilmadi.'),
+      )
+      .finally(() => setTgBusy(false));
+  };
+
+  const removeSaleRow = (sale: Sale) => {
+    if (!window.confirm(`Chek o'chirilsinmi? ${formatPrice(sale.total)} — ${sale.worker}`)) return;
+    void removeSale(sale.id)
+      .then(() => loadSales())
+      .catch((err: unknown) =>
+        setError(err instanceof Error ? err.message : "Chekni o'chirib bo'lmadi."),
+      );
   };
 
   const reset = () => {
@@ -480,6 +877,9 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
             <a className="login__back" href="#/">
               <Icon name="arrowRight" size={14} /> Saytga qaytish
             </a>
+            <a className="login__back login__back--kassa" href="#/kassa">
+              <Icon name="cart" size={14} /> Ishchilar uchun kassa
+            </a>
           </div>
         </div>
       </div>
@@ -505,6 +905,9 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
               {sync === 'synced' ? '✓ ' : ''}
               {SYNC_LABEL[sync]}
             </span>
+            <a className="adm-kassa-link" href="#/kassa">
+              <Icon name="cart" size={14} /> Kassa
+            </a>
             <button type="button" className="adm-logout" onClick={handleLogout}>
               <Icon name="close" size={13} /> Chiqish
             </button>
@@ -539,7 +942,9 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
           <div className="admin__tabs">
             {TABS.map((item) => {
               const count =
-                item.id === 'oil'
+                item.id === 'kassa'
+                  ? sales.length
+                  : item.id === 'oil'
                   ? oils.length
                   : item.id === 'filter'
                     ? filters.length
@@ -549,8 +954,10 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                       ? data.cars.length
                       : item.id === 'services'
                         ? data.services.length
-                        : item.id === 'buyers'
-                          ? customers.length
+                        : item.id === 'vehicles'
+                          ? vehicles.length
+                          : item.id === 'buyers'
+                            ? customers.length
                           : item.id === 'gallery'
                             ? data.gallery.length
                             : data.promos.length;
@@ -1114,6 +1521,576 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                   almashtirish uchun uning ustiga bosing.
                 </p>
               </form>
+            </>
+          )}
+
+          {tab === 'kassa' && (
+            <>
+              <div className="adm-sales">
+                <div className="adm-sales__stats">
+                  <div className="stat">
+                    <span>Bugungi savdo</span>
+                    <strong className="stat__price">
+                      {formatPrice(salesTotals?.today.total ?? 0)}
+                    </strong>
+                    <em>{salesTotals?.today.count ?? 0} ta chek</em>
+                  </div>
+                  <div className="stat">
+                    <span>Shu oy</span>
+                    <strong className="stat__price">
+                      {formatPrice(salesTotals?.month.total ?? 0)}
+                    </strong>
+                    <em>{salesTotals?.month.count ?? 0} ta chek</em>
+                  </div>
+                  <div className="stat">
+                    <span>Jami savdo</span>
+                    <strong className="stat__price">
+                      {formatPrice(salesTotals?.all.total ?? 0)}
+                    </strong>
+                    <em>{salesTotals?.all.count ?? 0} ta chek</em>
+                  </div>
+                  <div className="adm-sales__workers">
+                    {salesWorkers.length === 0 ? (
+                      <span className="adm-worker">Bugun ishchilar bo'yicha sotuv yo'q.</span>
+                    ) : (
+                      salesWorkers.map((row) => (
+                        <span className="adm-worker" key={row.worker}>
+                          <b>{row.worker}</b> {formatPrice(row.total)}
+                          <em>{row.count} chek</em>
+                        </span>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="adm-tgcard">
+                  <h4>
+                    <Icon name="telegram" size={15} /> Telegram xabarnoma
+                  </h4>
+                  <p className={`adm-tgcard__state ${tgStatus?.chat ? 'is-ok' : ''}`}>
+                    <Icon name="info" size={13} />
+                    {tgStatus?.chat
+                      ? `Ulangan: ${tgStatus.label || tgStatus.chat}`
+                      : "Hozircha ulanmagan — sotuvlar Telegramga yuborilmaydi."}
+                  </p>
+                  {!tgStatus?.bot && (
+                    <p className="adm-tgcard__warn">
+                      Bot tokeni yo'q. Sites → Secrets bo'limiga <code>TELEGRAM_BOT_TOKEN</code>{' '}
+                      qo'shing, keyin «Botni ulash»ni bosing.
+                    </p>
+                  )}
+                  <div className="adm-tgcard__actions">
+                    <button
+                      type="button"
+                      className="adm-reset"
+                      onClick={connectTelegram}
+                      disabled={tgBusy}
+                    >
+                      {tgBusy ? 'Tekshirilmoqda…' : 'Botni ulash / tekshirish'}
+                    </button>
+                    <button
+                      type="button"
+                      className="adm-reset"
+                      onClick={sendTelegramTest}
+                      disabled={tgBusy || !tgStatus?.chat}
+                    >
+                      Test xabar yuborish
+                    </button>
+                  </div>
+                  <p className="adm-hint adm-hint--plain">
+                    Telegramda botni ochib <b>/start</b> yozing, so'ng «Botni ulash» tugmasini
+                    bosing — xabarlar shu chatga keladi. Har bir sotuvdan keyin chek avtomatik
+                    yuboriladi.
+                  </p>
+                  {tgMessage && <p className="adm-tgcard__msg">{tgMessage}</p>}
+                </div>
+              </div>
+
+              <div className="adm-head adm-head--sales">
+                <span>Vaqt</span>
+                <span>Ishchi</span>
+                <span>Mahsulotlar</span>
+                <span>To'lov</span>
+                <span>Summa</span>
+                <span>Amal</span>
+              </div>
+
+              <div className="admin__list">
+                {salesLoading ? (
+                  <p className="adm-empty">Yuklanmoqda…</p>
+                ) : sales.length === 0 ? (
+                  <p className="adm-empty">
+                    Hozircha sotuv yo'q. Sotuvlar kassadan (#/kassa) tushadi.
+                  </p>
+                ) : (
+                  sales.map((sale) => (
+                    <div className="adm-row adm-row--sales" key={sale.id}>
+                      <span className="adm-sale__at">{formatAt(sale.at)}</span>
+                      <span className="adm-sale__worker">{sale.worker}</span>
+                      <span className="adm-sale__items">
+                        {sale.items.map((line) => `${line.name} ×${line.qty}`).join(' · ')}
+                        {sale.note ? ` — ${sale.note}` : ''}
+                      </span>
+                      <span className="adm-sale__pay">
+                        {sale.payment === 'card' ? 'Karta' : 'Naqd'}
+                      </span>
+                      <strong className="adm-sale__sum">{formatPrice(sale.total)}</strong>
+                      <button
+                        type="button"
+                        className="adm-del"
+                        onClick={() => removeSaleRow(sale)}
+                      >
+                        <Icon name="close" size={13} /> O'chirish
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="adm-log__bar">
+                <span>
+                  {salesStamp ? `Oxirgi yangilanish: ${salesStamp}` : "Ma'lumot yuklanmoqda…"}
+                </span>
+                <button
+                  type="button"
+                  className="adm-reset"
+                  onClick={loadSales}
+                  disabled={salesLoading}
+                >
+                  {salesLoading ? 'Yuklanmoqda…' : 'Yangilash'}
+                </button>
+              </div>
+            </>
+          )}
+
+          {tab === 'vehicles' && (
+            <>
+              <div className="adm-remind">
+                <div className="adm-remind__head">
+                  <div className="adm-remind__intro">
+                    <strong>Moy almashtirish eslatmasi</strong>
+                    <span>
+                      {reminders.length > 0
+                        ? `${reminders.length} mijozning muddati yaqin (7 kun ichida)`
+                        : "Hozircha muddati yaqin mijoz yo'q"}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn--primary"
+                    onClick={sendReminderNow}
+                    disabled={reminderBusy || !reminderSms || reminders.length === 0}
+                  >
+                    {reminderBusy ? 'Yuborilmoqda…' : 'SMS yuborish'}
+                  </button>
+                </div>
+
+                {!reminderSms && (
+                  <p className="adm-remind__note">
+                    SMS yuborish uchun provayder sozlanmagan: Sites → Secrets bo'limida{' '}
+                    <b>ESKIZ_EMAIL</b> va <b>ESKIZ_PASSWORD</b> ni kiriting. Ro'yxat baribir
+                    ko'rinadi, shunda qaysi mijozga qo'ng'iroq qilish kerakligini bilasiz.
+                  </p>
+                )}
+                {reminderNote && <p className="adm-remind__note">{reminderNote}</p>}
+
+                {reminders.length > 0 && (
+                  <ul className="adm-remind__list">
+                    {reminders.map((row) => (
+                      <li key={row.id}>
+                        <span className="adm-remind__who">
+                          <b>{row.name || 'Mijoz'}</b>
+                          <em>{[row.car, row.plate].filter(Boolean).join(' · ')}</em>
+                        </span>
+                        <span className="adm-remind__phone">
+                          {row.phone || "telefon yo'q"}
+                        </span>
+                        <span
+                          className={`adm-remind__when ${row.daysLeft <= 0 ? 'is-over' : ''}`}
+                        >
+                          {row.daysLeft <= 0 ? "muddat o'tgan" : `${row.daysLeft} kun`}
+                          <em>{row.oilNext}</em>
+                        </span>
+                        {row.recentlySent && (
+                          <span className="adm-remind__sent">yuborilgan</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <form className="adm-vehform" onSubmit={addVehicle}>
+                <div className="field">
+                  <label htmlFor="veh-name">Mijoz ismi</label>
+                  <input
+                    id="veh-name"
+                    value={vehicleForm.name}
+                    onChange={(event) =>
+                      setVehicleForm((current) => ({ ...current, name: event.target.value }))
+                    }
+                    placeholder="Ali Valiyev"
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="veh-phone">Telefon</label>
+                  <input
+                    id="veh-phone"
+                    inputMode="tel"
+                    value={vehicleForm.phone}
+                    onChange={(event) =>
+                      setVehicleForm((current) => ({ ...current, phone: event.target.value }))
+                    }
+                    placeholder="+998 90 000 00 00"
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="veh-plate">Mashina raqami</label>
+                  <input
+                    id="veh-plate"
+                    value={vehicleForm.plate}
+                    onChange={(event) =>
+                      setVehicleForm((current) => ({ ...current, plate: event.target.value }))
+                    }
+                    placeholder="01 A 123 BC"
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="veh-car">Mashina nomi</label>
+                  <input
+                    id="veh-car"
+                    value={vehicleForm.car}
+                    onChange={(event) =>
+                      setVehicleForm((current) => ({ ...current, car: event.target.value }))
+                    }
+                    placeholder="Chevrolet Cobalt"
+                  />
+                </div>
+                <button className="btn btn--primary" type="submit">
+                  <Icon name="check" size={16} /> Kiritish
+                </button>
+              </form>
+
+              <p className="adm-hint adm-hint--plain">
+                Avval mijoz ismi, mashina raqami va mashina nomini kiriting — «Kiritish»
+                bosilganda mijoz kartasi yaratiladi. Keyin moy, antifriz va filtr sanalarini yozib,
+                4–5 ta rasm qo'shib, «Saqlash» bilan saqlaysiz.
+              </p>
+
+              <div className="adm-vehlistbar">
+                <label className="adm-vehsearch">
+                  <Icon name="search" size={14} />
+                  <input
+                    value={vehicleSearch}
+                    onChange={(event) => setVehicleSearch(event.target.value)}
+                    placeholder="Raqam, mashina yoki ism bo'yicha qidirish"
+                    aria-label="Mijoz qidirish"
+                  />
+                </label>
+                <span>{shownVehicles.length} ta mijoz</span>
+              </div>
+
+              {vehicleLoading ? (
+                <p className="adm-empty">Yuklanmoqda…</p>
+              ) : shownVehicles.length === 0 ? (
+                <p className="adm-empty">
+                  Hozircha mijoz kartasi yo'q. Yuqoridagi forma orqali birinchisini kiriting.
+                </p>
+              ) : (
+                <div className="adm-vehlist">
+                  {shownVehicles.map((row) => (
+                    <button
+                      key={row.id}
+                      type="button"
+                      className={`adm-vehcard ${vehicleDraft?.id === row.id ? 'is-active' : ''}`}
+                      onClick={() => openVehicle(row)}
+                    >
+                      <span className="adm-vehcard__top">
+                        <b className="adm-vehcard__plate">{row.plate}</b>
+                        <span className="adm-vehcard__photos">
+                          {row.photos.length}/{MAX_VEHICLE_PHOTOS} rasm
+                        </span>
+                      </span>
+                      <span className="adm-vehcard__car">{row.car}</span>
+                      <span className="adm-vehcard__name">
+                        {row.name}
+                        {row.phone ? ` · ${row.phone}` : ''}
+                      </span>
+                      <span className="adm-vehcard__meta">
+                        Moy: {row.oilAt || '—'}
+                        {row.oilNext ? ` → ${row.oilNext}` : ''}
+                      </span>
+                      <span className="adm-vehcard__meta">
+                        Antifriz: {row.antifreezeAt || '—'}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {vehicleDraft && (
+                <section className="adm-veh" key={vehicleDraft.id}>
+                  <header className="adm-veh__head">
+                    <div className="adm-veh__title">
+                      <strong>{vehicleDraft.plate || 'Yangi karta'}</strong>
+                      <span>
+                        {vehicleDraft.car || 'Mashina nomi'} · {vehicleDraft.name || 'Mijoz'}
+                      </span>
+                    </div>
+                    <div className="adm-veh__actions">
+                      {vehicleNote && <span className="adm-veh__saved">{vehicleNote}</span>}
+                      <button
+                        type="button"
+                        className="btn btn--primary"
+                        onClick={saveVehicleDraft}
+                        disabled={vehicleSaving}
+                      >
+                        <Icon name="check" size={16} />
+                        {vehicleSaving ? 'Saqlanmoqda…' : 'Saqlash'}
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-del"
+                        onClick={() => removeVehicle(vehicleDraft)}
+                      >
+                        <Icon name="close" size={13} /> O'chirish
+                      </button>
+                      <button type="button" className="adm-reset" onClick={closeVehicle}>
+                        Yopish
+                      </button>
+                    </div>
+                  </header>
+
+                  <div className="adm-veh__block">
+                    <h4>Mijoz va mashina</h4>
+                    <div className="adm-veh__grid adm-veh__grid--4">
+                      <label className="adm-vfield">
+                        <span>Mijoz ismi</span>
+                        <input
+                          className="adm-input"
+                          value={vehicleDraft.name}
+                          onChange={(event) => patchVehicle({ name: event.target.value })}
+                        />
+                      </label>
+                      <label className="adm-vfield">
+                        <span>Telefon</span>
+                        <input
+                          className="adm-input"
+                          inputMode="tel"
+                          value={vehicleDraft.phone}
+                          onChange={(event) => patchVehicle({ phone: event.target.value })}
+                          placeholder="+998 90 000 00 00"
+                        />
+                      </label>
+                      <label className="adm-vfield">
+                        <span>Mashina raqami</span>
+                        <input
+                          className="adm-input"
+                          value={vehicleDraft.plate}
+                          onChange={(event) => patchVehicle({ plate: event.target.value })}
+                          placeholder="01 A 123 BC"
+                        />
+                      </label>
+                      <label className="adm-vfield">
+                        <span>Mashina nomi</span>
+                        <input
+                          className="adm-input"
+                          value={vehicleDraft.car}
+                          onChange={(event) => patchVehicle({ car: event.target.value })}
+                          placeholder="Chevrolet Cobalt"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="adm-veh__block">
+                    <h4>
+                      Moy almashtirish {dueBadge(daysLeft(vehicleDraft.oilNext))}
+                    </h4>
+                    <div className="adm-veh__grid adm-veh__grid--3">
+                      <label className="adm-vfield">
+                        <span>Oxirgi marta almashtirilgan</span>
+                        <input
+                          type="date"
+                          className="adm-input"
+                          value={vehicleDraft.oilAt}
+                          onChange={(event) => patchVehicle({ oilAt: event.target.value })}
+                        />
+                      </label>
+                      <label className="adm-vfield">
+                        <span>Bosib o'tgan masofa (km)</span>
+                        <input
+                          className="adm-input"
+                          inputMode="numeric"
+                          value={vehicleDraft.oilKm}
+                          onChange={(event) => patchVehicle({ oilKm: event.target.value })}
+                          placeholder="120000"
+                        />
+                      </label>
+                      <label className="adm-vfield">
+                        <span>Keyingi almashtirish sanasi</span>
+                        <input
+                          type="date"
+                          className="adm-input"
+                          value={vehicleDraft.oilNext}
+                          onChange={(event) => patchVehicle({ oilNext: event.target.value })}
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="adm-veh__block">
+                    <h4>Antifriz {dueBadge(daysLeft(vehicleDraft.antifreezeNext))}</h4>
+                    <div className="adm-veh__grid adm-veh__grid--2">
+                      <label className="adm-vfield">
+                        <span>Oxirgi marta almashtirilgan</span>
+                        <input
+                          type="date"
+                          className="adm-input"
+                          value={vehicleDraft.antifreezeAt}
+                          onChange={(event) => patchVehicle({ antifreezeAt: event.target.value })}
+                        />
+                      </label>
+                      <label className="adm-vfield">
+                        <span>Keyingi almashtirish sanasi</span>
+                        <input
+                          type="date"
+                          className="adm-input"
+                          value={vehicleDraft.antifreezeNext}
+                          onChange={(event) => patchVehicle({ antifreezeNext: event.target.value })}
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="adm-veh__block">
+                    <h4>
+                      Filtrlar <b>{vehicleDraft.filters.length}</b>
+                    </h4>
+                    <div className="adm-vehfilters">
+                      {vehicleDraft.filters.length === 0 && (
+                        <p className="adm-hint adm-hint--plain">
+                          Filtr qo'shilmagan. «Filtr qo'shish» orqali moy, havo va salon filtrlari
+                          sanasini yozing.
+                        </p>
+                      )}
+                      {vehicleDraft.filters.map((row, index) => (
+                        <div className="adm-vehfilter" key={index}>
+                          <label className="adm-vfield">
+                            <span>Filtr nomi</span>
+                            <input
+                              className="adm-input"
+                              value={row.name}
+                              onChange={(event) => patchFilter(index, { name: event.target.value })}
+                              placeholder="Moy filtri"
+                            />
+                          </label>
+                          <label className="adm-vfield">
+                            <span>Almashtirilgan</span>
+                            <input
+                              type="date"
+                              className="adm-input"
+                              value={row.at}
+                              onChange={(event) => patchFilter(index, { at: event.target.value })}
+                            />
+                          </label>
+                          <label className="adm-vfield">
+                            <span>Keyingi</span>
+                            <input
+                              type="date"
+                              className="adm-input"
+                              value={row.next}
+                              onChange={(event) => patchFilter(index, { next: event.target.value })}
+                            />
+                          </label>
+                          <span className="adm-vehfilter__due">{dueBadge(daysLeft(row.next))}</span>
+                          <button
+                            type="button"
+                            className="adm-vehfilter__del"
+                            onClick={() => removeFilterRow(index)}
+                            aria-label="Filtrni o'chirish"
+                          >
+                            <Icon name="close" size={13} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="adm-reset adm-veh__add"
+                      onClick={addFilterRow}
+                      disabled={vehicleDraft.filters.length >= MAX_VEHICLE_FILTERS}
+                    >
+                      + Filtr qo'shish
+                    </button>
+                  </div>
+
+                  <div className="adm-veh__block">
+                    <h4>
+                      Rasmlar{' '}
+                      <b>
+                        {vehicleDraft.photos.length} / {MAX_VEHICLE_PHOTOS}
+                      </b>
+                    </h4>
+                    <p className="adm-hint adm-hint--plain">
+                      Mashina, davlat raqami, moy va filtr rasmlarini telefonda suratga oling — 4–5
+                      ta rasm. Rasm ustiga bosib almashtirish, × bilan o'chirish mumkin.
+                    </p>
+                    <div className="adm-vehphotos">
+                      {vehicleDraft.photos.map((src, index) => (
+                        <div className="adm-vehphoto" key={`${src}-${index}`}>
+                          <img src={src} alt="" />
+                          <FilePick
+                            className="adm-vehphoto__pick"
+                            hint="Almashtirish"
+                            onPick={(file) => replaceVehiclePhoto(index, file)}
+                          >
+                            <span className="adm-gallery__pickface" />
+                          </FilePick>
+                          <button
+                            type="button"
+                            className="adm-vehphoto__del"
+                            onClick={() => removeVehiclePhoto(index)}
+                            aria-label="Rasmni o'chirish"
+                          >
+                            <Icon name="close" size={13} />
+                          </button>
+                        </div>
+                      ))}
+                      {vehicleDraft.photos.length < MAX_VEHICLE_PHOTOS && (
+                        <label className="adm-vehphoto adm-vehphoto--add">
+                          <Icon name="info" size={18} />
+                          <span>Rasm qo'shish</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            className="adm-pick__input"
+                            onChange={(event) => {
+                              addVehiclePhotos(event.target.files);
+                              event.target.value = '';
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="adm-veh__block">
+                    <h4>Izoh</h4>
+                    <label className="adm-vfield">
+                      <span>Qo'shimcha ma'lumot</span>
+                      <textarea
+                        className="adm-input adm-input--note"
+                        rows={3}
+                        value={vehicleDraft.note}
+                        onChange={(event) => patchVehicle({ note: event.target.value })}
+                        placeholder="Moy markasi, kilometr, usta ismi va boshqa eslatmalar…"
+                      />
+                    </label>
+                  </div>
+                </section>
+              )}
             </>
           )}
 

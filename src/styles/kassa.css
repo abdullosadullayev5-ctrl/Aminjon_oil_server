@@ -1,0 +1,335 @@
+/* ============ Kassa (ishchi sotuv oynasi) ============ */
+.kassa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 16px;
+  align-items: start;
+}
+
+.kassa__catalog {
+  padding: 14px;
+  border: 1px solid rgba(230, 236, 245, 0.9);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.kassa__tools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.kassa__search {
+  max-width: none;
+}
+
+.kassa__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kassa__filter {
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: #f3f7fc;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #5b6b80;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.kassa__filter:hover {
+  transform: translateY(-1px);
+  background: #e9f0f9;
+}
+
+.kassa__filter.is-active {
+  background: linear-gradient(180deg, #ffd75a, #ffc114);
+  color: #241c05;
+}
+
+.kassa__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 9px;
+}
+
+.kassa__item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+  transition: border-color 0.2s ease, box-shadow 0.25s var(--ease), transform 0.2s ease;
+}
+
+.kassa__item:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 198, 26, 0.9);
+  box-shadow: 0 16px 30px -24px rgba(9, 20, 35, 0.55);
+}
+
+.kassa__itemkind {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #93a1b3;
+}
+
+.kassa__itemname {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #16233a;
+}
+
+.kassa__itemspec {
+  font-size: 10.5px;
+  color: #6b7c91;
+}
+
+.kassa__itemprice {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #0d7a48;
+}
+
+.kassa__cart {
+  position: sticky;
+  top: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(255, 198, 26, 0.5);
+  border-radius: 18px;
+  background: #fffdf6;
+  box-shadow: var(--shadow-sm);
+}
+
+.kassa__carthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 15px;
+  border-bottom: 1px solid rgba(255, 198, 26, 0.35);
+  background: linear-gradient(180deg, #fff8e6, #fffdf7);
+}
+
+.kassa__carthead h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #16233a;
+}
+
+.kassa__carthead b {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #ffe9a8;
+  font-size: 11px;
+  font-weight: 800;
+  color: #8c6a00;
+}
+
+.kassa__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 300px;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+.kassa__line {
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.kassa__linehead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kassa__linehead strong {
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: #16233a;
+}
+
+.kassa__del {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fef4f3;
+  color: #b42318;
+}
+
+.kassa__linebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.kassa__qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.kassa__qty button {
+  width: 26px;
+  height: 26px;
+  background: #f6f9fd;
+  font-size: 14px;
+  font-weight: 800;
+  color: #5b6b80;
+}
+
+.kassa__qty b {
+  min-width: 26px;
+  font-size: 11.5px;
+  text-align: center;
+}
+
+.kassa__linesum {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #16233a;
+}
+
+.kassa__pay {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  padding: 0 12px;
+}
+
+.kassa__paybtn {
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #5b6b80;
+}
+
+.kassa__paybtn.is-active {
+  border-color: rgba(16, 150, 90, 0.4);
+  background: #f0fbf5;
+  color: #0d7a48;
+}
+
+.kassa__note {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px 0;
+}
+
+.kassa__note span {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.kassa__note input {
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.kassa__total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #0a1626;
+  color: #fff;
+}
+
+.kassa__total span {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9fb0c6;
+}
+
+.kassa__total strong {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.kassa__sell {
+  justify-content: center;
+  margin: 0 12px 12px;
+}
+
+.kassa__flash {
+  margin: 0 12px 10px;
+  padding: 9px 11px;
+  border: 1px solid rgba(16, 150, 90, 0.35);
+  border-radius: 9px;
+  background: #f0fbf5;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #0d7a48;
+}
+
+.kassa__error {
+  padding: 0 12px 10px;
+}
+
+@media (max-width: 1000px) {
+  .kassa {
+    grid-template-columns: 1fr;
+  }
+
+  .kassa__cart {
+    position: static;
+  }
+}
+
+@media (max-width: 620px) {
+  .kassa__catalog {
+    padding: 10px;
+  }
+
+  .kassa__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .kassa__lines {
+    max-height: none;
+  }
+}

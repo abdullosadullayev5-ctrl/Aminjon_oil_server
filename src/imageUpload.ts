@@ -27,6 +27,10 @@ const STEPS: [number, number][] = [
   [1200, 0.6],
   [1080, 0.56],
   [960, 0.5],
+  [880, 0.46],
+  [800, 0.42],
+  [720, 0.4],
+  [640, 0.35],
 ];
 
 function isImageFile(file: File): boolean {
@@ -69,18 +73,48 @@ function drawJpeg(
   context.fillRect(0, 0, width, height);
   context.drawImage(image, 0, 0, width, height);
 
+  return canvasToJpeg(canvas, quality);
+}
+
+/** Eski brauzerlarda `canvas.toBlob` bo'lmasligi mumkin — dataURL zaxirasi ishlatiladi. */
+function canvasToJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("Rasmni siqib bo'lmadi."))),
-      'image/jpeg',
-      quality,
-    );
+    if (typeof canvas.toBlob === 'function') {
+      canvas.toBlob(
+        (blob) => (blob ? resolve(blob) : reject(new Error("Rasmni siqib bo'lmadi."))),
+        'image/jpeg',
+        quality,
+      );
+      return;
+    }
+
+    try {
+      const dataUrl = canvas.toDataURL('image/jpeg', quality);
+      const base64 = dataUrl.split(',')[1] ?? '';
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      resolve(new Blob([bytes], { type: 'image/jpeg' }));
+    } catch {
+      reject(new Error("Rasmni siqib bo'lmadi."));
+    }
   });
+}
+
+/** Yuklashda serverning haqiqiy javobi saqlanadi — xatoni tushunish oson bo'lsin. */
+class UploadError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'UploadError';
+    this.status = status;
+  }
 }
 
 async function sendImage(blob: Blob): Promise<string> {
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 45000);
+  const timer = window.setTimeout(() => controller.abort(), 60000);
 
   try {
     const response = await fetch('/api/images', {
@@ -92,11 +126,18 @@ async function sendImage(blob: Blob): Promise<string> {
       body: blob,
       signal: controller.signal,
     });
-    const body = (await response.json().catch(() => null)) as
-      | { ok?: boolean; url?: string; error?: string }
-      | null;
+    let body: { ok?: boolean; url?: string; error?: string } | null = null;
+    try {
+      body = JSON.parse(await response.text()) as { ok?: boolean; url?: string; error?: string };
+    } catch {
+      body = null;
+    }
     if (!response.ok || !body?.url) {
-      throw new Error(body?.error || "Rasmni serverga yuklab bo'lmadi. Qayta urinib ko'ring.");
+      const fallback =
+        response.status >= 500
+          ? `Server vaqtincha javob bermadi (${response.status}). Qayta urinib ko'ring.`
+          : `Rasmni serverga yuklab bo'lmadi (${response.status}). Qayta urinib ko'ring.`;
+      throw new UploadError(body?.error || fallback, response.status);
     }
     return body.url;
   } catch (error) {
@@ -146,9 +187,11 @@ export async function uploadImage(file: File): Promise<string> {
   try {
     return await sendImage(blob);
   } catch (error) {
-    /* Telefonda internet uzilishi ko'p uchraydi — bir marta qayta urinamiz. */
-    if (error instanceof TypeError) {
-      await new Promise((resolve) => window.setTimeout(resolve, 1200));
+    /* Telefonda internet uzilishi yoki serverning bir martalik xatosi bo'lishi mumkin. */
+    const retryable =
+      error instanceof TypeError || (error instanceof UploadError && error.status >= 500);
+    if (retryable) {
+      await new Promise((resolve) => window.setTimeout(resolve, 1500));
       return await sendImage(blob);
     }
     throw error;

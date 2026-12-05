@@ -15,6 +15,9 @@ import Features from './components/Features';
 import About from './components/About';
 import Footer from './components/Footer';
 import Admin from './components/Admin';
+import Kassa from './components/Kassa';
+import CheckIn from './components/CheckIn';
+import { loadEntry, saveEntry, type CustomerEntry } from './checkin';
 import Cart from './components/Cart';
 import Booking from './components/Booking';
 import {
@@ -60,12 +63,14 @@ export default function App() {
   const [bookOpen, setBookOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [toast, setToast] = useState('');
+  const [entry, setEntry] = useState<CustomerEntry | null>(() => loadEntry());
   const [remote, setRemote] = useState<RemoteState>('loading');
   const remoteStamp = useRef<string | null>(null);
   const pushTimer = useRef<number | undefined>(undefined);
   const timer = useRef<number | undefined>(undefined);
 
   const isAdmin = route.startsWith('#/admin');
+  const isKassa = route.startsWith('#/kassa');
   const page: CatalogPage | 'home' | 'calc' = route.startsWith('#/yoglar')
     ? 'oils'
     : route.startsWith('#/filtrlar')
@@ -140,10 +145,10 @@ export default function App() {
     });
   }, [isAdmin]);
 
-  /* Saytga kirgan xaridorlar admin panelda ko'rinadi. */
+  /* Saytga kirgan xaridorlar admin panelda ko'rinadi (kassa va admin hisobga olinmaydi). */
   useEffect(() => {
-    if (!isAdmin) trackVisit();
-  }, [isAdmin]);
+    if (!isAdmin && !isKassa && entry) trackVisit();
+  }, [isAdmin, isKassa, entry]);
 
   useEffect(() => {
     saveCart(cart);
@@ -225,6 +230,21 @@ export default function App() {
   const oils = data.products.filter((item) => item.kind === 'oil');
   const filters = data.products.filter((item) => item.kind === 'filter');
   const antifreeze = data.products.filter((item) => item.kind === 'antifreeze');
+
+  /* Kassa — ishchilar uchun alohida, sayt menyusisiz oyna. */
+  if (isKassa) return <Kassa data={data} />;
+
+  /* Yangi mijoz avval ismi, mashina raqami va nomini yozadi, keyin sayt ochiladi. */
+  if (!isAdmin && !entry) {
+    return (
+      <CheckIn
+        onDone={(next) => {
+          saveEntry(next);
+          setEntry(next);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="app">

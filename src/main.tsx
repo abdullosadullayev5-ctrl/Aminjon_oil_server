@@ -7,6 +7,8 @@ import './styles/layout.css';
 import './styles/components.css';
 import './styles/quickcalc.css';
 import './styles/admin.css';
+import './styles/kassa.css';
+import './styles/checkin.css';
 import './styles/cart.css';
 import './styles/theme.css';
 import './styles/premium.css';

@@ -10,7 +10,7 @@ import {
 import { Icon } from '../icons';
 import Logo from './Logo';
 import ProductArt from './ProductArt';
-import { readImageFile } from '../imageUpload';
+import { deleteImage, uploadImage } from '../imageUpload';
 import { isSignedIn, signIn, signOut } from '../auth';
 import { formatPrice } from '../data';
 import {
@@ -196,7 +196,7 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
 
   /* ---------- Kompyuterdan rasm ---------- */
   const pickImage = (file: File, apply: (image: string) => void) => {
-    void readImageFile(file)
+    void uploadImage(file)
       .then((image) => {
         apply(image);
         setError('');
@@ -369,23 +369,25 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
     if (!files || files.length === 0) return;
     const list = Array.from(files);
     void (async () => {
-      const images: string[] = [];
+      setError('');
+      let failed = 0;
       for (const file of list) {
         try {
-          const image = await readImageFile(file);
-          images.push(image);
-        } catch (err) {
-          setError(err instanceof Error ? err.message : "Rasmni yuklab bo'lmadi.");
+          const image = await uploadImage(file);
+          onChange((current) => ({ ...current, gallery: [...current.gallery, image] }));
+        } catch {
+          failed += 1;
         }
       }
-      if (images.length > 0) {
-        onChange((current) => ({ ...current, gallery: [...current.gallery, ...images] }));
-        setError('');
+      if (failed > 0) {
+        setError(`${failed} ta rasmni yuklab bo'lmadi. Qayta urinib ko'ring.`);
       }
     })();
   };
 
   const removeGalleryImage = (index: number) => {
+    const src = data.gallery[index];
+    if (src) void deleteImage(src);
     onChange((current) => ({
       ...current,
       gallery: current.gallery.filter((_, i) => i !== index),
@@ -617,9 +619,9 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                       </label>
                     </AdmField>
                     <AdmField caption="Rasm yo'li">
-                      {item.image?.startsWith('data:') ? (
+                      {item.image?.startsWith('data:') || item.image?.startsWith('/api/images/') ? (
                         <span className="adm-imgnote">
-                          <Icon name="check" size={12} /> Telefondan yuklandi
+                          <Icon name="check" size={12} /> Saytga yuklandi
                           <button
                             type="button"
                             className="adm-imgclear"
@@ -758,9 +760,9 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                       />
                     </AdmField>
                     <AdmField caption="Rasm yo'li">
-                      {item.image.startsWith('data:') ? (
+                      {item.image.startsWith('data:') || item.image.startsWith('/api/images/') ? (
                         <span className="adm-imgnote">
-                          <Icon name="check" size={12} /> Telefondan yuklandi
+                          <Icon name="check" size={12} /> Saytga yuklandi
                           <button
                             type="button"
                             className="adm-imgclear"
@@ -1084,8 +1086,8 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                   />
                 </div>
                 <p className="adm-hint">
-                  Yog' rasmlari, mashina rasmlari va boshqa rasmlarni xohlagancha yuklang. Har bir rasm
-                  avtomatik kichraytiriladi.
+                  Yog' rasmlari, mashina rasmlari va boshqa rasmlarni xohlagancha yuklang. Har
+                  bir rasm serverga saqlanadi va saytda bosib kattalashtirib ko'rish mumkin.
                 </p>
               </form>
             </>

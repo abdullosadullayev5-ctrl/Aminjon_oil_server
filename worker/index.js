@@ -5,6 +5,8 @@
  *   PUT /api/catalog  — admin o'zgarishlarini saqlash (x-admin-key sarlavhasi bilan)
  *   POST /api/records — saytga kirganlar, sotuv va onlayn yozilishlarni yozish
  *   GET /api/records  — admin uchun ro'yxatlar (x-admin-key sarlavhasi bilan)
+ *   POST /api/images  — admin rasm yuklaydi (x-admin-key sarlavhasi bilan)
+ *   GET/DELETE /api/images/<id> — rasmni ko'rish yoki o'chirish
  *
  * Katalog va xaridorlar bazada (D1, DB binding) turadi, shuning uchun admin
  * panelda qo'shilgan mahsulot barcha tashrif buyuruvchilarga ko'rinadi va
@@ -13,8 +15,11 @@
 
 const ADMIN_KEY = 'Aminjon0929';
 const MAX_PAYLOAD = 4_000_000;
+const MAX_IMAGE_BYTES = 1_200_000;
 const MAX_ITEMS = 30;
 const PAGE_SIZE = 200;
+
+const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
 const CORS_METHODS = 'GET, PUT, POST, OPTIONS';
 
@@ -51,6 +56,11 @@ const ensureSchema = (db) => {
         .run();
       await db
         .prepare('CREATE INDEX IF NOT EXISTS records_kind ON records (kind, id)')
+        .run();
+      await db
+        .prepare(
+          'CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL)',
+        )
         .run();
     })().catch((error) => {
       schemaReady = undefined;
@@ -157,6 +167,88 @@ const toCustomer = (row) => {
     items,
   };
 };
+
+const bytesToBase64 = (bytes) => {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+};
+
+const base64ToBytes = (value) => {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+};
+
+/** Galereya va mahsulot rasmlari — bazada saqlanadi va havola orqali beriladi. */
+async function handleImages(request, env, id) {
+  if (request.method === 'OPTIONS') return jsonResponse({ ok: true });
+  if (!env.DB) return jsonResponse({ ok: false, error: "Baza ulanmagan (DB)." }, 503);
+
+  try {
+    await ensureSchema(env.DB);
+  } catch (error) {
+    return jsonResponse({ ok: false, error: `Baza tayyorlanmadi: ${error.message}` }, 500);
+  }
+
+  if (id) {
+    const imageId = String(id).toLowerCase();
+    if (!/^[a-z0-9]{16,64}$/.test(imageId)) {
+      return jsonResponse({ ok: false, error: 'Rasm topilmadi.' }, 404);
+    }
+
+    if (request.method === 'DELETE') {
+      if ((request.headers.get('x-admin-key') ?? '') !== ADMIN_KEY) {
+        return jsonResponse({ ok: false, error: "Ruxsat yo'q." }, 401);
+      }
+      await env.DB.prepare('DELETE FROM images WHERE id = ?').bind(imageId).run();
+      return jsonResponse({ ok: true });
+    }
+
+    if (request.method !== 'GET') {
+      return jsonResponse({ ok: false, error: 'Faqat GET yoki DELETE.' }, 405);
+    }
+
+    const row = await env.DB.prepare('SELECT mime, data FROM images WHERE id = ?')
+      .bind(imageId)
+      .first();
+    if (!row) return jsonResponse({ ok: false, error: 'Rasm topilmadi.' }, 404);
+
+    return new Response(base64ToBytes(row.data), {
+      headers: {
+        'content-type': row.mime || 'image/jpeg',
+        'cache-control': 'public, max-age=31536000, immutable',
+      },
+    });
+  }
+
+  if (request.method !== 'POST') return jsonResponse({ ok: false, error: 'Faqat POST.' }, 405);
+  if ((request.headers.get('x-admin-key') ?? '') !== ADMIN_KEY) {
+    return jsonResponse({ ok: false, error: "Ruxsat yo'q." }, 401);
+  }
+
+  const type = (request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+  if (!IMAGE_TYPES.has(type)) {
+    return jsonResponse({ ok: false, error: 'Faqat JPG, PNG, WebP yoki GIF rasm.' }, 415);
+  }
+
+  const buffer = await request.arrayBuffer();
+  if (buffer.byteLength === 0) return jsonResponse({ ok: false, error: "Rasm bo'sh." }, 400);
+  if (buffer.byteLength > MAX_IMAGE_BYTES) {
+    return jsonResponse({ ok: false, error: "Rasm juda katta — 1.2 MB dan oshmasin." }, 413);
+  }
+
+  const imageId = crypto.randomUUID().replace(/-/g, '');
+  await env.DB.prepare('INSERT INTO images (id, mime, data, created_at) VALUES (?, ?, ?, ?)')
+    .bind(imageId, type, bytesToBase64(new Uint8Array(buffer)), new Date().toISOString())
+    .run();
+
+  return jsonResponse({ ok: true, url: `/api/images/${imageId}` });
+}
 
 async function handleRecords(request, env) {
   if (request.method === 'OPTIONS') return jsonResponse({ ok: true });
@@ -281,6 +373,10 @@ export default {
 
     if (url.pathname === '/api/catalog') return handleCatalog(request, env);
     if (url.pathname === '/api/records') return handleRecords(request, env);
+    if (url.pathname === '/api/images') return handleImages(request, env, null);
+    if (url.pathname.startsWith('/api/images/')) {
+      return handleImages(request, env, url.pathname.slice('/api/images/'.length));
+    }
     if (url.pathname.startsWith('/api/')) return jsonResponse({ ok: false, error: 'Topilmadi.' }, 404);
 
     return env.ASSETS.fetch(request);

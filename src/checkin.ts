@@ -32,7 +32,8 @@ export function loadEntry(): CustomerEntry | null {
       phone: asText(parsed?.phone),
       at: asText(parsed?.at),
     };
-    return entry.name && entry.plate && entry.car ? entry : null;
+    /* Maydonlar ixtiyoriy: bo'sh qoldirilgan kirish ham eslab qolinadi. */
+    return entry.at || entry.name || entry.plate || entry.car || entry.phone ? entry : null;
   } catch {
     return null;
   }

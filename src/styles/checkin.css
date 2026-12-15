@@ -146,6 +146,30 @@
   cursor: default;
 }
 
+.checkin__skip {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #9fb2cb;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.checkin__skip:hover:not(:disabled) {
+  color: #ffc61a;
+}
+
+.checkin__skip:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 @media (max-width: 460px) {
   .checkin__card {
     padding: 24px 20px;

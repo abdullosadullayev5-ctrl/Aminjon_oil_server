@@ -504,11 +504,9 @@ async function handleCheckin(request, env) {
   const car = text(body?.car, 120);
   const phone = text(body?.phone, 40);
 
-  if (name.length < 2 || plate.length < 3 || car.length < 2) {
-    return jsonResponse(
-      { ok: false, error: "Ism, mashina raqami va mashina nomini to'liq kiriting." },
-      400,
-    );
+  /* Maydonlar ixtiyoriy: raqam bo'lmasa mijoz kartasi yaratilmaydi. */
+  if (plate.length < 2) {
+    return jsonResponse({ ok: true, skipped: true });
   }
 
   const existing = await env.DB.prepare(
@@ -521,7 +519,13 @@ async function handleCheckin(request, env) {
   if (existing) {
     try {
       const parsed = JSON.parse(existing.payload);
-      payload = normalizeVehicle({ ...parsed, name, car, plate, phone: phone || parsed?.phone || '' });
+      payload = normalizeVehicle({
+        ...parsed,
+        name: name || parsed?.name || '',
+        car: car || parsed?.car || '',
+        plate,
+        phone: phone || parsed?.phone || '',
+      });
     } catch {
       payload = normalizeVehicle({ name, car, plate, phone });
     }

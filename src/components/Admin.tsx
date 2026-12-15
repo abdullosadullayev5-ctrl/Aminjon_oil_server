@@ -194,6 +194,7 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [logLoading, setLogLoading] = useState(false);
   const [logStamp, setLogStamp] = useState('');
+  const [openVisit, setOpenVisit] = useState<number | null>(null);
 
   const [vehicles, setVehicles] = useState<VehicleCard[]>([]);
   const [vehicleLoading, setVehicleLoading] = useState(false);
@@ -280,7 +281,11 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
   };
 
   useEffect(() => {
-    if (signedIn) loadLogs();
+    if (!signedIn) return undefined;
+    loadLogs();
+    /* Yangi so'rovlar o'zi kelib turishi uchun har 15 soniyada yangilanadi. */
+    const id = window.setInterval(loadLogs, 15_000);
+    return () => window.clearInterval(id);
   }, [signedIn, loadLogs]);
 
   useEffect(() => {
@@ -919,6 +924,76 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
             </a>
           </div>
         </div>
+
+        <section className="adm-requests">
+          <div className="adm-log__head">
+            <h3>
+              <Icon name="users" size={16} /> Saytga kirganlar so'rovi
+            </h3>
+            <b>{visits.length}</b>
+            <button
+              type="button"
+              className="adm-reset adm-requests__refresh"
+              onClick={loadLogs}
+              disabled={logLoading}
+            >
+              {logLoading ? 'Yuklanmoqda…' : 'Yangilash'}
+            </button>
+          </div>
+          {visits.length === 0 ? (
+            <p className="adm-empty">
+              Hozircha saytga kirganlar yo'q. Mijoz saytga kirsa, so'rovi shu yerda chiqadi.
+            </p>
+          ) : (
+            <ul className="adm-log__list adm-requests__list">
+              {visits.slice(0, 12).map((item) => {
+                const open = openVisit === item.id;
+                return (
+                  <li key={item.id} className={open ? 'is-open' : ''}>
+                    <button
+                      type="button"
+                      className="adm-requests__row"
+                      onClick={() => setOpenVisit(open ? null : item.id)}
+                    >
+                      <span className="adm-log__when">{formatAt(item.at)}</span>
+                      <span className="adm-log__name">
+                        {item.name || item.phone || item.plate || 'Ism yozilmagan'}
+                      </span>
+                      <span className="adm-log__meta">
+                        {[item.plate, item.car].filter(Boolean).join(' · ') ||
+                          'Mashina yozilmagan'}
+                      </span>
+                      <span className="adm-requests__more-btn">{open ? 'Yopish' : 'Batafsil'}</span>
+                    </button>
+                    {open && (
+                      <div className="adm-requests__details">
+                        <span>Ism: {item.name || 'yozilmagan'}</span>
+                        <span>
+                          Telefon:{' '}
+                          {item.phone ? (
+                            <a
+                              className="adm-log__phone"
+                              href={`tel:${item.phone.replace(/[^\d+]/g, '')}`}
+                            >
+                              {item.phone}
+                            </a>
+                          ) : (
+                            'yozilmagan'
+                          )}
+                        </span>
+                        <span>Mashina: {[item.car, item.plate].filter(Boolean).join(' · ') || 'yozilmagan'}</span>
+                        <span>
+                          Qurilma: {item.device || 'Qurilma'} · Sahifa: {item.path || '#/'} ·{' '}
+                          {item.lang || '—'}
+                        </span>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
 
         <div className="admin__stats">
           <div className="stat">

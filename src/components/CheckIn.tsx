@@ -7,8 +7,9 @@ type Props = {
 };
 
 /**
- * Sayt ochilishidan oldingi qisqa forma: mijoz ismini, mashina raqami va
- * nomini yozadi. Raqam bo'yicha mijoz kartasi topilsa, u yangilanadi.
+ * Sayt ochilishidan oldingi qisqa forma: mijoz ismi, mashina raqami, mashina
+ * nomi va telefon raqamini yozadi. Barcha maydonlar ixtiyoriy — bo'sh qoldirib
+ * ham saytga kirish mumkin.
  */
 export default function CheckIn({ onDone }: Props) {
   const [name, setName] = useState('');
@@ -20,31 +21,35 @@ export default function CheckIn({ onDone }: Props) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const customer = name.trim();
-    const plateText = plate.trim().toUpperCase();
-    const carText = car.trim();
+    if (busy) return;
 
-    if (customer.length < 2) {
-      setError('Ismingizni kiriting.');
-      return;
-    }
-    if (plateText.length < 3) {
-      setError('Mashina raqamini kiriting.');
-      return;
-    }
-    if (carText.length < 2) {
-      setError('Mashina nomini kiriting.');
-      return;
-    }
+    const input = {
+      name: name.trim(),
+      plate: plate.trim().toUpperCase(),
+      car: car.trim(),
+      phone: phone.trim(),
+    };
 
     setBusy(true);
     setError('');
-    void checkIn({ name: customer, plate: plateText, car: carText, phone: phone.trim() })
+    void checkIn(input)
       .then(onDone)
       .catch((err: unknown) =>
         setError(err instanceof Error ? err.message : "Ma'lumotni saqlab bo'lmadi."),
       )
       .finally(() => setBusy(false));
+  };
+
+  /** Maydonlarni to'ldirmasdan saytga o'tish. */
+  const skip = () => {
+    if (busy) return;
+    onDone({
+      name: '',
+      plate: '',
+      car: '',
+      phone: '',
+      at: new Date().toISOString(),
+    });
   };
 
   return (
@@ -62,13 +67,13 @@ export default function CheckIn({ onDone }: Props) {
 
         <h1>Xush kelibsiz!</h1>
         <p>
-          Saytga kirishdan oldin mashinangizni tanishtiramiz — keyingi xizmat va moy
-          almashtirish eslatmalari shu ma'lumot bo'yicha yuboriladi.
+          Mashinangizni tanishtirsangiz, keyingi xizmat va moy almashtirish eslatmalari shu
+          ma'lumot bo'yicha yuboriladi. Barcha maydonlar ixtiyoriy.
         </p>
 
         <form onSubmit={submit}>
           <label className="checkin__field">
-            <span>Ismingiz</span>
+            <span>Ismingiz (ixtiyoriy)</span>
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -79,7 +84,7 @@ export default function CheckIn({ onDone }: Props) {
 
           <div className="checkin__row">
             <label className="checkin__field">
-              <span>Mashina raqami</span>
+              <span>Mashina raqami (ixtiyoriy)</span>
               <input
                 value={plate}
                 onChange={(event) => setPlate(event.target.value.toUpperCase())}
@@ -89,7 +94,7 @@ export default function CheckIn({ onDone }: Props) {
             </label>
 
             <label className="checkin__field">
-              <span>Mashina nomi</span>
+              <span>Mashina nomi (ixtiyoriy)</span>
               <input
                 value={car}
                 onChange={(event) => setCar(event.target.value)}
@@ -118,6 +123,10 @@ export default function CheckIn({ onDone }: Props) {
 
           <button className="checkin__btn" type="submit" disabled={busy}>
             {busy ? 'Yuborilmoqda…' : 'Saytga kirish'}
+          </button>
+
+          <button className="checkin__skip" type="button" onClick={skip} disabled={busy}>
+            Bo'sh qoldirib kirish
           </button>
         </form>
       </div>

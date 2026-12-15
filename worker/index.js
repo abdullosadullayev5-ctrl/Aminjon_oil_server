@@ -70,9 +70,12 @@ const ensureSchema = (db) => {
         .run();
       await db
         .prepare(
-          'CREATE TABLE IF NOT EXISTS records (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, name TEXT, phone TEXT, visit TEXT, total INTEGER NOT NULL DEFAULT 0, items TEXT, path TEXT, device TEXT, lang TEXT, created_at TEXT NOT NULL)',
+          'CREATE TABLE IF NOT EXISTS records (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, name TEXT, phone TEXT, visit TEXT, total INTEGER NOT NULL DEFAULT 0, items TEXT, path TEXT, device TEXT, lang TEXT, plate TEXT NOT NULL DEFAULT \'\', car TEXT NOT NULL DEFAULT \'\', created_at TEXT NOT NULL)',
         )
         .run();
+      /* Eski bazada bu ustunlar yo'q — qo'shib qo'yamiz (mavjud bo'lsa xato yutiladi). */
+      await db.prepare("ALTER TABLE records ADD COLUMN plate TEXT NOT NULL DEFAULT ''").run().catch(() => {});
+      await db.prepare("ALTER TABLE records ADD COLUMN car TEXT NOT NULL DEFAULT ''").run().catch(() => {});
       await db
         .prepare('CREATE INDEX IF NOT EXISTS records_kind ON records (kind, id)')
         .run();
@@ -1106,7 +1109,14 @@ async function handleRecords(request, env) {
     }
 
     const visits = await env.DB.prepare(
-      `SELECT id, created_at, path, device, lang FROM records WHERE kind = 'visit' ORDER BY id DESC LIMIT ?`,
+      `SELECT id, created_at, name, phone, plate, car, path, device, lang FROM records WHERE kind = 'visit' ORDER BY id DESC LIMIT ?`,
+    )
+      .bind(PAGE_SIZE)
+      .all();
+
+    /* Har bir mijoz necha marta va oxirgi marta qachon kirgani. */
+    const visitors = await env.DB.prepare(
+      `SELECT COALESCE(NULLIF(plate, ''), name) AS visitor_key, MAX(name) AS name, MAX(plate) AS plate, MAX(car) AS car, MAX(phone) AS phone, COUNT(*) AS visits, MAX(created_at) AS last_at FROM records WHERE kind = 'visit' AND (plate <> '' OR name <> '') GROUP BY COALESCE(NULLIF(plate, ''), name) ORDER BY last_at DESC LIMIT ?`,
     )
       .bind(PAGE_SIZE)
       .all();
@@ -1122,9 +1132,22 @@ async function handleRecords(request, env) {
       visits: (visits.results ?? []).map((row) => ({
         id: row.id,
         at: row.created_at,
+        name: row.name || '',
+        phone: row.phone || '',
+        plate: row.plate || '',
+        car: row.car || '',
         path: row.path || '#/',
         device: row.device || 'Qurilma',
         lang: row.lang || '—',
+      })),
+      visitors: (visitors.results ?? []).map((row) => ({
+        key: row.visitor_key || '',
+        name: row.name || '',
+        phone: row.phone || '',
+        plate: row.plate || '',
+        car: row.car || '',
+        count: Number(row.visits) || 0,
+        lastAt: row.last_at || '',
       })),
       customers: (customers.results ?? []).map(toCustomer),
     });
@@ -1150,16 +1173,18 @@ async function handleRecords(request, env) {
 
   if (kind === 'visit') {
     await env.DB.prepare(
-      'INSERT INTO records (kind, name, phone, visit, total, items, path, device, lang, created_at) VALUES (?, ?, ?, ?, 0, NULL, ?, ?, ?, ?)',
+      'INSERT INTO records (kind, name, phone, visit, total, items, path, device, lang, plate, car, created_at) VALUES (?, ?, ?, ?, 0, NULL, ?, ?, ?, ?, ?, ?)',
     )
       .bind(
         'visit',
-        '',
-        '',
+        text(body?.name, 120),
+        text(body?.phone, 40),
         '',
         text(body?.path, 300) || '#/',
         text(body?.device, 40) || 'Qurilma',
         text(body?.lang, 40) || '—',
+        text(body?.plate, 20).toUpperCase(),
+        text(body?.car, 120),
         createdAt,
       )
       .run();

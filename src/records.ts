@@ -1,5 +1,6 @@
 import { apiFetch } from './api';
 import { adminKey } from './auth';
+import type { CustomerEntry } from './checkin';
 
 const ENDPOINT = '/api/records';
 const VISIT_KEY = 'aminjon-oil-servis:visit-tracked';
@@ -8,9 +9,24 @@ const TIMEOUT = 8000;
 export type VisitRecord = {
   id: number;
   at: string;
+  name: string;
+  phone: string;
+  plate: string;
+  car: string;
   path: string;
   device: string;
   lang: string;
+};
+
+/** Bitta mijoz (mashina raqami yoki ismi bo'yicha) necha marta kirgani. */
+export type VisitorSummary = {
+  key: string;
+  name: string;
+  phone: string;
+  plate: string;
+  car: string;
+  count: number;
+  lastAt: string;
 };
 
 export type CustomerItem = {
@@ -45,10 +61,11 @@ const isMobile = (): boolean =>
   /Mobi|Android|iPhone|iPad|iPod|Opera Mini/i.test(navigator.userAgent);
 
 /**
- * Saytga kirgan xaridorni bir marta yozib qo'yadi.
- * Bitta sessiyada sahifa yangilansa ham takror yozilmaydi.
+ * Saytga kirgan xaridorni yozib qo'yadi: ismi, mashina raqami va nomi, telefoni,
+ * qachon va qaysi qurilmadan kirgani. Bitta sessiyada sahifa yangilansa ham
+ * takror yozilmaydi.
  */
-export function trackVisit(): void {
+export function trackVisit(entry?: CustomerEntry | null): void {
   try {
     if (window.sessionStorage.getItem(VISIT_KEY) === '1') return;
     window.sessionStorage.setItem(VISIT_KEY, '1');
@@ -61,6 +78,10 @@ export function trackVisit(): void {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       type: 'visit',
+      name: entry?.name ?? '',
+      phone: entry?.phone ?? '',
+      plate: entry?.plate ?? '',
+      car: entry?.car ?? '',
       path: window.location.hash || '#/',
       device: isMobile() ? 'Mobil' : 'Kompyuter',
       lang: navigator.language || '—',
@@ -98,6 +119,7 @@ export async function saveCustomerRecord(input: {
 type LogsPayload = {
   ok?: boolean;
   visits?: unknown;
+  visitors?: unknown;
   customers?: unknown;
 };
 
@@ -113,9 +135,29 @@ function toVisit(row: unknown): VisitRecord | null {
   return {
     id: Number(item.id) || 0,
     at: asTime(item.at),
+    name: asTime(item.name),
+    phone: asTime(item.phone),
+    plate: asTime(item.plate),
+    car: asTime(item.car),
     path: asTime(item.path) || '#/',
     device: asTime(item.device) || 'Qurilma',
     lang: asTime(item.lang) || '—',
+  };
+}
+
+function toVisitor(row: unknown): VisitorSummary | null {
+  if (!row || typeof row !== 'object') return null;
+  const item = row as Record<string, unknown>;
+  const key = asTime(item.key);
+  if (!key) return null;
+  return {
+    key,
+    name: asTime(item.name),
+    phone: asTime(item.phone),
+    plate: asTime(item.plate),
+    car: asTime(item.car),
+    count: Number(item.count) || 0,
+    lastAt: asTime(item.lastAt),
   };
 }
 
@@ -146,23 +188,29 @@ function toCustomer(row: unknown): CustomerRecord | null {
 /** Admin uchun: saytga kirganlar va xaridorlar ro'yxatlari. */
 export async function fetchRecords(): Promise<{
   visits: VisitRecord[];
+  visitors: VisitorSummary[];
   customers: CustomerRecord[];
 }> {
   const payload = (await request(ENDPOINT, {
     headers: { 'x-admin-key': adminKey() },
   })) as LogsPayload | null;
 
-  if (!payload || payload.ok === false) return { visits: [], customers: [] };
+  if (!payload || payload.ok === false) return { visits: [], visitors: [], customers: [] };
 
   const visits = (Array.isArray(payload.visits) ? payload.visits : [])
     .map(toVisit)
     .filter((row): row is VisitRecord => row !== null)
     .sort(byNewest);
 
+  const visitors = (Array.isArray(payload.visitors) ? payload.visitors : [])
+    .map(toVisitor)
+    .filter((row): row is VisitorSummary => row !== null)
+    .sort((a, b) => b.lastAt.localeCompare(a.lastAt));
+
   const customers = (Array.isArray(payload.customers) ? payload.customers : [])
     .map(toCustomer)
     .filter((row): row is CustomerRecord => row !== null)
     .sort(byNewest);
 
-  return { visits, customers };
+  return { visits, visitors, customers };
 }

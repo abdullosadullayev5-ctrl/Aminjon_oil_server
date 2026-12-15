@@ -147,7 +147,7 @@ export default function App() {
 
   /* Saytga kirgan xaridorlar admin panelda ko'rinadi (kassa va admin hisobga olinmaydi). */
   useEffect(() => {
-    if (!isAdmin && !isKassa && entry) trackVisit();
+    if (!isAdmin && !isKassa && entry) trackVisit(entry);
   }, [isAdmin, isKassa, entry]);
 
   useEffect(() => {

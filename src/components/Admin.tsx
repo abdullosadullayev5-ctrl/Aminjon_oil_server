@@ -17,6 +17,7 @@ import {
   fetchRecords,
   type CustomerRecord,
   type VisitRecord,
+  type VisitorSummary,
 } from '../records';
 import {
   deleteVehicle,
@@ -189,6 +190,7 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
   const [uploading, setUploading] = useState(0);
 
   const [visits, setVisits] = useState<VisitRecord[]>([]);
+  const [visitors, setVisitors] = useState<VisitorSummary[]>([]);
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [logLoading, setLogLoading] = useState(false);
   const [logStamp, setLogStamp] = useState('');
@@ -217,8 +219,9 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
 
   const loadLogs = useCallback(() => {
     setLogLoading(true);
-    void fetchRecords().then(({ visits: visitRows, customers: customerRows }) => {
+    void fetchRecords().then(({ visits: visitRows, visitors: visitorRows, customers: customerRows }) => {
       setVisits(visitRows);
+      setVisitors(visitorRows);
       setCustomers(customerRows);
       setLogLoading(false);
       setLogStamp(
@@ -2100,6 +2103,41 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                 <div className="adm-log">
                   <div className="adm-log__head">
                     <h3>
+                      <Icon name="users" size={16} /> Kirgan mijozlar
+                    </h3>
+                    <b>{visitors.length}</b>
+                  </div>
+                  {logLoading ? (
+                    <p className="adm-empty">Yuklanmoqda…</p>
+                  ) : visitors.length === 0 ? (
+                    <p className="adm-empty">Hozircha ma'lumot yo'q.</p>
+                  ) : (
+                    <ul className="adm-log__list">
+                      {visitors.map((item) => (
+                        <li key={item.key}>
+                          <span className="adm-log__when">{formatAt(item.lastAt)}</span>
+                          <span className="adm-log__name">{item.name || item.plate || 'Mijoz'}</span>
+                          {item.phone && (
+                            <a
+                              className="adm-log__phone"
+                              href={`tel:${item.phone.replace(/[^\d+]/g, '')}`}
+                            >
+                              {item.phone}
+                            </a>
+                          )}
+                          <span className="adm-log__meta">
+                            {[item.plate, item.car].filter(Boolean).join(' · ') || 'Mashina yozilmagan'}
+                          </span>
+                          <strong className="adm-log__sum">{item.count} marta kirdi</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="adm-log">
+                  <div className="adm-log__head">
+                    <h3>
                       <Icon name="users" size={16} /> Saytga kirganlar
                     </h3>
                     <b>{visits.length}</b>
@@ -2113,9 +2151,22 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                       {visits.slice(0, 80).map((item) => (
                         <li key={item.id}>
                           <span className="adm-log__when">{formatAt(item.at)}</span>
-                          <span className="adm-log__name">{item.device || 'Qurilma'}</span>
+                          <span className="adm-log__name">
+                            {item.name || 'Ism yozilmagan'}
+                          </span>
+                          {item.phone && (
+                            <a
+                              className="adm-log__phone"
+                              href={`tel:${item.phone.replace(/[^\d+]/g, '')}`}
+                            >
+                              {item.phone}
+                            </a>
+                          )}
                           <span className="adm-log__meta">
-                            Sahifa: {item.path || '#/'} · {item.lang || '—'}
+                            {[item.plate, item.car].filter(Boolean).join(' · ') || 'Mashina yozilmagan'}
+                          </span>
+                          <span className="adm-log__meta">
+                            {item.device || 'Qurilma'} · Sahifa: {item.path || '#/'} · {item.lang || '—'}
                           </span>
                         </li>
                       ))}

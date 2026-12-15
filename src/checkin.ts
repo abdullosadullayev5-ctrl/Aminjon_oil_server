@@ -5,6 +5,8 @@
  * uchun admin panelning «Mijozlar» bo'limida darhol ko'rinadi.
  */
 
+import { apiFetch } from './api';
+
 export type CustomerEntry = {
   name: string;
   plate: string;
@@ -59,7 +61,7 @@ export async function checkIn(input: {
 
   let response: Response;
   try {
-    response = await fetch('/api/checkin', {
+    response = await apiFetch('/api/checkin', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(input),
@@ -69,6 +71,7 @@ export async function checkIn(input: {
   }
 
   const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body) return entry;
   if (!response.ok || body?.ok === false) {
     throw new Error(asText(body?.error) || "Ma'lumotni saqlab bo'lmadi.");
   }

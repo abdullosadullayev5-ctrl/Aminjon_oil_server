@@ -1,3 +1,4 @@
+import { apiFetch } from './api';
 import { adminKey } from './auth';
 
 /**
@@ -99,14 +100,8 @@ function toVehicle(row: unknown): VehicleCard | null {
   };
 }
 
-async function send(path: string, init: RequestInit): Promise<Response> {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), TIMEOUT);
-  try {
-    return await fetch(path, { ...init, signal: controller.signal });
-  } finally {
-    window.clearTimeout(timer);
-  }
+function send(path: string, init: RequestInit): Promise<Response> {
+  return apiFetch(path, init, TIMEOUT);
 }
 
 const readJson = async (response: Response): Promise<Record<string, unknown> | null> => {

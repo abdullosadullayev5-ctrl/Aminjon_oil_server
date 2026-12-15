@@ -1,3 +1,4 @@
+import { apiFetch } from './api';
 import { adminKey } from './auth';
 
 /** Moy almashtirish muddati yaqinlashgan mijoz va eslatma holati. */
@@ -64,7 +65,7 @@ function parse(body: Record<string, unknown> | null): ReminderResult {
 }
 
 async function call(method: 'GET' | 'POST'): Promise<ReminderResult> {
-  const response = await fetch('/api/reminders', {
+  const response = await apiFetch('/api/reminders', {
     method,
     headers: { accept: 'application/json', 'x-admin-key': adminKey() },
     cache: 'no-store',

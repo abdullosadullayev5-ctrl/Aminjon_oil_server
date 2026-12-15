@@ -1,3 +1,4 @@
+import { apiFetch } from './api';
 import { adminKey } from './auth';
 
 const ENDPOINT = '/api/records';
@@ -31,16 +32,12 @@ export type CustomerRecord = {
 
 /** Tarmoq osilib qolsa sayt yoki admin kutib qolmasligi uchun vaqt chegarasi. */
 async function request(path: string, init: RequestInit = {}): Promise<unknown> {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), TIMEOUT);
   try {
-    const response = await fetch(path, { ...init, signal: controller.signal });
+    const response = await apiFetch(path, init, TIMEOUT);
     if (!response.ok) return null;
     return (await response.json()) as unknown;
   } catch {
     return null;
-  } finally {
-    window.clearTimeout(timer);
   }
 }
 

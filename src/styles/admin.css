@@ -560,6 +560,11 @@
   color: #1e7a4d;
 }
 
+.adm-imgnote--stack .adm-file {
+  flex: 1 1 100%;
+  min-height: 34px;
+}
+
 .adm-imgclear {
   padding: 4px 7px;
   border: 1px solid #f9d7d4;

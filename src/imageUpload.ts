@@ -31,6 +31,9 @@ const STEPS: [number, number][] = [
   [800, 0.42],
   [720, 0.4],
   [640, 0.35],
+  [560, 0.32],
+  [480, 0.3],
+  [400, 0.28],
 ];
 
 function isImageFile(file: File): boolean {
@@ -42,7 +45,19 @@ function loadImage(file: File): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(file);
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
-    image.onload = () => resolve(image);
+    image.decoding = 'async';
+    image.onload = () => {
+      /* Katta telefon rasmlarini dekodlash tugashini kutamiz — aks holda
+         canvasga chizishda xato yoki bo'sh blob chiqishi mumkin. */
+      if (typeof image.decode === 'function') {
+        image
+          .decode()
+          .then(() => resolve(image))
+          .catch(() => resolve(image));
+      } else {
+        resolve(image);
+      }
+    };
     image.onerror = () =>
       reject(new Error("Bu rasmni brauzer ochmadi. Telefonda JPG yoki PNG rasm tanlang."));
     image.src = url;

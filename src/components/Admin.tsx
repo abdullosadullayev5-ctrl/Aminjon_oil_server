@@ -1120,8 +1120,22 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                     </AdmField>
                     <AdmField caption="Rasm yo'li">
                       {item.image?.startsWith('data:') || item.image?.startsWith('/api/images/') ? (
-                        <span className="adm-imgnote">
-                          <Icon name="check" size={12} /> Saytga yuklandi
+                        <div className="adm-imgnote adm-imgnote--stack">
+                          <span>
+                            <Icon name="check" size={12} /> Saytga yuklandi
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="adm-file"
+                            onChange={(event) => {
+                              const file = event.target.files?.[0];
+                              event.target.value = '';
+                              if (file) {
+                                pickImage(file, (image) => updateProduct(item.id, { image }));
+                              }
+                            }}
+                          />
                           <button
                             type="button"
                             className="adm-imgclear"
@@ -1129,17 +1143,31 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                           >
                             O'chirish
                           </button>
-                        </span>
+                        </div>
                       ) : (
-                        <input
-                          className="adm-input adm-input--image"
-                          value={item.image ?? ''}
-                          onChange={(event) =>
-                            updateProduct(item.id, { image: event.target.value || undefined })
-                          }
-                          placeholder="/images/oil-shell.jpg"
-                          aria-label="Rasm yo'li"
-                        />
+                        <>
+                          <input
+                            className="adm-input adm-input--image"
+                            value={item.image ?? ''}
+                            onChange={(event) =>
+                              updateProduct(item.id, { image: event.target.value || undefined })
+                            }
+                            placeholder="/images/oil-shell.jpg"
+                            aria-label="Rasm yo'li"
+                          />
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="adm-file"
+                            onChange={(event) => {
+                              const file = event.target.files?.[0];
+                              event.target.value = '';
+                              if (file) {
+                                pickImage(file, (image) => updateProduct(item.id, { image }));
+                              }
+                            }}
+                          />
+                        </>
                       )}
                     </AdmField>
                     <button
@@ -1261,8 +1289,22 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                     </AdmField>
                     <AdmField caption="Rasm yo'li">
                       {item.image.startsWith('data:') || item.image.startsWith('/api/images/') ? (
-                        <span className="adm-imgnote">
-                          <Icon name="check" size={12} /> Saytga yuklandi
+                        <div className="adm-imgnote adm-imgnote--stack">
+                          <span>
+                            <Icon name="check" size={12} /> Saytga yuklandi
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="adm-file"
+                            onChange={(event) => {
+                              const file = event.target.files?.[0];
+                              event.target.value = '';
+                              if (file) {
+                                pickImage(file, (image) => updateCar(item.id, { image }));
+                              }
+                            }}
+                          />
                           <button
                             type="button"
                             className="adm-imgclear"
@@ -1270,15 +1312,29 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                           >
                             O'chirish
                           </button>
-                        </span>
+                        </div>
                       ) : (
-                        <input
-                          className="adm-input"
-                          value={item.image}
-                          onChange={(event) => updateCar(item.id, { image: event.target.value })}
-                          aria-label="Rasm yo'li"
-                          placeholder="/images/car-sedan.jpg"
-                        />
+                        <>
+                          <input
+                            className="adm-input"
+                            value={item.image}
+                            onChange={(event) => updateCar(item.id, { image: event.target.value })}
+                            aria-label="Rasm yo'li"
+                            placeholder="/images/car-sedan.jpg"
+                          />
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="adm-file"
+                            onChange={(event) => {
+                              const file = event.target.files?.[0];
+                              event.target.value = '';
+                              if (file) {
+                                pickImage(file, (image) => updateCar(item.id, { image }));
+                              }
+                            }}
+                          />
+                        </>
                       )}
                     </AdmField>
                     <AdmField caption="Narx (so'm)">

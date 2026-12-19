@@ -145,6 +145,17 @@ function AdmField({
   );
 }
 
+/**
+ * Fayl tanlash maydonini tozalaydi — lekin darhol emas. Ba'zi telefon
+ * brauzerlari maydon darhol tozalansa tanlangan faylni o'qib bo'lmaydigan
+ * qilib qo'yadi, shuning uchun biroz kutib tozalaymiz.
+ */
+function resetPicker(input: HTMLInputElement): void {
+  window.setTimeout(() => {
+    input.value = '';
+  }, 1500);
+}
+
 function FilePick({
   className = '',
   hint = 'Yuklash',
@@ -166,7 +177,7 @@ function FilePick({
         className="adm-pick__input"
         onChange={(event) => {
           const file = event.target.files?.[0];
-          event.target.value = '';
+          resetPicker(event.target);
           if (file) onPick(file);
         }}
       />
@@ -1130,7 +1141,7 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                             className="adm-file"
                             onChange={(event) => {
                               const file = event.target.files?.[0];
-                              event.target.value = '';
+                              resetPicker(event.target);
                               if (file) {
                                 pickImage(file, (image) => updateProduct(item.id, { image }));
                               }
@@ -1161,7 +1172,7 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                             className="adm-file"
                             onChange={(event) => {
                               const file = event.target.files?.[0];
-                              event.target.value = '';
+                              resetPicker(event.target);
                               if (file) {
                                 pickImage(file, (image) => updateProduct(item.id, { image }));
                               }
@@ -1225,7 +1236,7 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                     className="adm-file"
                     onChange={(event) => {
                       const file = event.target.files?.[0];
-                      event.target.value = '';
+                      resetPicker(event.target);
                       if (file) {
                         pickImage(file, (image) =>
                           setProductForm((current) => ({ ...current, image })),
@@ -1299,7 +1310,7 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                             className="adm-file"
                             onChange={(event) => {
                               const file = event.target.files?.[0];
-                              event.target.value = '';
+                              resetPicker(event.target);
                               if (file) {
                                 pickImage(file, (image) => updateCar(item.id, { image }));
                               }
@@ -1328,7 +1339,7 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                             className="adm-file"
                             onChange={(event) => {
                               const file = event.target.files?.[0];
-                              event.target.value = '';
+                              resetPicker(event.target);
                               if (file) {
                                 pickImage(file, (image) => updateCar(item.id, { image }));
                               }
@@ -1393,7 +1404,7 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                     className="adm-file"
                     onChange={(event) => {
                       const file = event.target.files?.[0];
-                      event.target.value = '';
+                      resetPicker(event.target);
                       if (file) {
                         pickImage(file, (image) => setCarForm((current) => ({ ...current, image })));
                       }
@@ -1644,7 +1655,7 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                     className="adm-file"
                     onChange={(event) => {
                       addGalleryImages(event.target.files);
-                      event.target.value = '';
+                      resetPicker(event.target);
                     }}
                   />
                 </div>
@@ -2202,7 +2213,7 @@ export default function Admin({ data, onChange, onReset, sync }: Props) {
                             className="adm-pick__input"
                             onChange={(event) => {
                               addVehiclePhotos(event.target.files);
-                              event.target.value = '';
+                              resetPicker(event.target);
                             }}
                           />
                         </label>

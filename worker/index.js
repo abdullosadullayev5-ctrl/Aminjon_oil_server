@@ -40,6 +40,12 @@ const KASSA_WORKERS = [
 
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
+/** Ba'zi telefonlar JPEG faylni `image/jpg` deb yuboradi — jpeg ga tenglashtiramiz. */
+const normalizeImageType = (value) => {
+  const type = String(value || '').split(';')[0].trim().toLowerCase();
+  return type === 'image/jpg' ? 'image/jpeg' : type;
+};
+
 const CORS_METHODS = 'GET, PUT, POST, DELETE, OPTIONS';
 
 const corsHeaders = {
@@ -278,7 +284,7 @@ async function handleImages(request, env, id) {
     return jsonResponse({ ok: false, error: "Ruxsat yo'q." }, 401);
   }
 
-  const type = (request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+  const type = normalizeImageType(request.headers.get('content-type'));
   if (!IMAGE_TYPES.has(type)) {
     return jsonResponse({ ok: false, error: 'Faqat JPG, PNG, WebP yoki GIF rasm.' }, 415);
   }
